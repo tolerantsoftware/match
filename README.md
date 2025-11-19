@@ -26,7 +26,7 @@ The `docker compose` command should be executed from the directory containing th
 
 ## Stopping the container
 
-An running container can be stopped using the following command:
+A running container can be stopped using the following command:
 
 ```sh
 docker compose down
