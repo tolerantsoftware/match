@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE configuration SYSTEM "config/config.dtd" >
+<configuration version="11.0">
+	<matchRuntime id="engine1" threadCount="4" queueSize="10" serviceTimeout="10000" reqLogDbNrCols="20" reqLogDbParTempl="%name=%value" clusterName="TEST" clusterNodeName="node1" clusterSyncServicePort="10100" clusterPort="5701" clusterMemberAddresses="node1,node2">
+		<logging id="logging-1" maxBackups="6" rolloverParam="25" compression="NONE" append="Y" anonymizeMethod="OFF" rolloverMode="SIZE">
+			<log id="log-1" type="TRACE" level="INFO" filepath="$TLLOGS/trace_match_service.log" rolloverMode="TIME" maxBackups="8" rolloverParam="yyyy-MM-dd" compression="NONE" append="Y"/>
+			<log id="log-2" type="LOG" level="INFO" filepath="$TLLOGS/log_match_service.log" rolloverMode="TIME" maxBackups="8" rolloverParam="yyyy-MM-dd" compression="NONE" append="Y"/>
+		</logging>
+	</matchRuntime>
+
+	<matchProject id="matchProject-1" maxHistoryDuration="30" fullSavepointSchedule="0 0 03 ? * SUN" name="Example" active="Y" rejectFiles="Y" testmode="N" maxErrors="0" clusterMode="MASTER_SLAVE" wildcardOperation="N" ekPartitionPrefixLength="100" autoSave="Y" saveSchedule="0 0 23 * * ?" nrFullSavepoints="1" ekPartitionCount="1000">
+		<logging id="logging-1" maxBackups="3" rolloverParam="20" compression="NONE" append="Y" anonymizeMethod="OFF" rolloverMode="SIZE">
+			<log id="log-0" type="LOG" level="INFO" filepath="$TLLOGS/log_match_matchProject_1.log" rolloverMode="TIME" maxBackups="3" rolloverParam="yyyy-ww" compression="NONE" append="Y"/>
+			<log id="log-1" type="TRACE" level="WARN" filepath="$TLLOGS/trace_match_matchProject_1.log" rolloverMode="TIME" maxBackups="3" rolloverParam="yyyy-ww" compression="NONE" append="Y"/>
+		</logging>
+		<normalizeFile id="normalizeFile-1" filepath="$TLCONFIG/normalizer.ini"/>
+		<synonymFile id="Synonyme" filepath="$TLCONFIG/synonymsDemo.ini" codepage="UTF-8" caseSensitive="N" allowEmptyResults="Y"/>
+		<matchField id="matchField-1" name="Street" type="SINGLESTRING" normalizerList="DEFAULT"/>
+		<matchField id="matchField-2" name="Companyname" type="SINGLESTRING" normalizerList="DEFAULT"/>
+		<matchField id="matchField-3" name="PostalCode" type="PLAIN" normalizerList="DEFAULT"/>
+		<matchField id="matchField-4" name="City" type="MULTISTRING" normalizerList="DEFAULT"/>
+		<matchField id="matchField-5" name="Phone" type="SINGLESTRING" normalizerList="DEFAULT"/>
+		<matchField id="matchField-6" name="Contact" type="MULTISTRING" normalizerList="DEFAULT"/>
+		<innerPartitioning id="partitioning-1" mode="STRICT" maxNumberPartitions="13">
+			<partitioningAggregation id="partitioningAggregation-1" type="DIRECT" name="aggregation1">
+				<partitioningField id="partitioningField-1" type="SUBSTRING" matchFieldRef="matchField-3" startIndex="0" length="2" name="partitionFieldPostalCode"/>
+			</partitioningAggregation>
+		</innerPartitioning>
+
+		<csvFileInput id="csvFileInput-1" separator="\t" codepage="UTF-8" startline="2" headline="Y" filepath="$TLDATA/DemoCompaniesContacts.csv">
+			<csvInputField id="csvInputField-1" lengthErrorAction="NONE" name="Key" type="C" trimType="B" length="0"/>
+			<csvInputField id="csvInputField-2" lengthErrorAction="NONE" name="Companyname_1" synonymList="clean-Name" type="C" trimType="B" length="0"/>
+			<csvInputField id="csvInputField-3" lengthErrorAction="NONE" name="Companyname_2" synonymList="clean-Name" type="C" trimType="B" length="0"/>
+			<csvInputField id="csvInputField-4" lengthErrorAction="NONE" name="Companyname_3" synonymList="clean-Name" type="C" trimType="B" length="0"/>
+			<csvInputField id="csvInputField-16" lengthErrorAction="ERROR" name="Province" type="C" trimType="B" length="0"/>
+			<csvInputField id="csvInputField-5" lengthErrorAction="NONE" name="PostalCode" synonymList="clean-PostalCode" type="C" trimType="B" length="0"/>
+			<csvInputField id="csvInputField-6" lengthErrorAction="NONE" name="City" type="C" trimType="B" length="0"/>
+			<csvInputField id="csvInputField-19" lengthErrorAction="ERROR" name="SubCity" type="C" trimType="B" length="0"/>
+			<csvInputField id="csvInputField-7" lengthErrorAction="NONE" name="Street" type="C" trimType="B" length="0"/>
+			<csvInputField id="csvInputField-8" lengthErrorAction="NONE" name="PoBox" type="C" trimType="B" length="0"/>
+			<csvInputField id="csvInputField-9" lengthErrorAction="NONE" name="Phone" synonymList="clean-phone" type="C" trimType="B" length="0"/>
+			<csvInputField id="csvInputField-10" lengthErrorAction="NONE" name="Firstname" synonymList="clean-Name" type="C" trimType="B" length="0"/>
+			<csvInputField id="csvInputField-11" lengthErrorAction="NONE" name="Lastname" synonymList="clean-Name" type="C" trimType="B" length="0"/>
+		</csvFileInput>
+
+		<serviceInput id="serviceInput-1">
+			<serviceInputField id="serviceInputField-1" optional="N" lengthErrorAction="NONE" name="Street" type="C" trimType="B" length="0"/>
+			<serviceInputField id="serviceInputField-2" optional="N" lengthErrorAction="NONE" name="Companyname" synonymList="clean-Name" type="C" trimType="B" length="0"/>
+			<serviceInputField id="serviceInputField-3" optional="N" lengthErrorAction="NONE" name="PostalCode" synonymList="clean-PostalCode" type="C" trimType="B" length="0"/>
+			<serviceInputField id="serviceInputField-4" optional="N" lengthErrorAction="NONE" name="City" type="C" trimType="B" length="0"/>
+			<serviceInputField id="serviceInputField-5" optional="N" lengthErrorAction="NONE" name="Phone" synonymList="clean-phone" type="C" trimType="B" length="0"/>
+			<serviceInputField id="serviceInputField-6" optional="N" lengthErrorAction="NONE" name="Contact" synonymList="clean-Name" type="C" trimType="B" length="0"/>
+		</serviceInput>
+
+		<serviceOutput id="serviceOutput-1">
+			<serviceOutputField id="serviceOutputField-1" forceOutput="N" sortMode="NONE" delimiter=" " name="match.Key" type="C" trimType="B" length="0"/>
+			<serviceOutputField id="serviceOutputField-2" forceOutput="N" sortMode="NONE" delimiter=" " name="match.RuleId" type="C" trimType="B" length="0"/>
+			<serviceOutputField id="serviceOutputField-3" forceOutput="N" sortMode="NONE" delimiter=" " name="match.Score" type="C" trimType="B" length="0"/>
+			<serviceOutputField id="serviceOutputField-4" forceOutput="N" sortMode="NONE" delimiter=" " name="match.SingleScores" type="C" trimType="B" length="0"/>
+			<serviceOutputField id="serviceOutputField-5" forceOutput="N" sortMode="NONE" delimiter=" " name="match.InternalData" type="C" trimType="B" length="0"/>
+			<serviceOutputField id="serviceOutputField-6" forceOutput="N" sortMode="NONE" delimiter=" " name="match.RuleName" type="C" trimType="B" length="0"/>
+		</serviceOutput>
+
+		<matchProfile id="matchProfile-1" totalScoreMode="ARITHMETIC_MEAN" maxResultCount="0" ruleCut="N" chooseMode="BEST_SCORE" name="profile1">
+			<matchProfileField id="matchProfileField-1" matchFieldRef="matchField-1" emptyScore="0" enforceOrder="N" phoneticUsage="NO_PHONETIC" compareMode="DICECOEFF"/>
+			<matchProfileField id="matchProfileField-2" matchFieldRef="matchField-2" emptyScore="0" enforceOrder="Y" disorderedScore="98" phoneticUsage="NO_PHONETIC" compareMode="DICECOEFF"/>
+			<matchProfileField id="matchProfileField-3" matchFieldRef="matchField-3" emptyScore="0" mode="PREFIX" wildcardScore="80" prefixScore="80" prefixLength="2" compareMode="DICECOEFF"/>
+			<matchProfileField id="matchProfileField-4" matchFieldRef="matchField-4" emptyScore="0" tokenMinScore="90" tokenScoreWeight="100" socketScore="85" disorderedScore="99" tokenSubset="NONE" useRelevanceWeight="N" useAbbreviations="N" phoneticUsage="NO_PHONETIC" compareMode="DICECOEFF"/>
+			<matchProfileField id="matchProfileField-5" matchFieldRef="matchField-5" emptyScore="0" enforceOrder="N" phoneticUsage="NO_PHONETIC" compareMode="DICECOEFF"/>
+			<matchProfileField id="matchProfileField-6" matchFieldRef="matchField-6" emptyScore="0" tokenMinScore="90" tokenScoreWeight="100" socketScore="0" disorderedScore="99" tokenSubset="NONE" useRelevanceWeight="N" useAbbreviations="Y" abbreviationScore="80" phoneticUsage="WITH_PHONETIC" phoneticType="KOELNER" maxScoreWeight="90" compareMode="DICECOEFF"/>
+			<matchRule id="matchRule-1" enableConditions="Y" minTotalScore="75" maxTotalScore="100" ruleCut="N" name="rule1" maxResultPercentage="100">
+				<matchRuleField id="matchRuleField-1" matchFieldRef="matchField-1" minScore="75" maxScore="100" weight="1" isUsed="Y" isMandatory="N" matchEmptyValues="Y" conditionType="DONT_CARE" conditionInvert="N"/>
+				<matchRuleField id="matchRuleField-2" matchFieldRef="matchField-2" minScore="80" maxScore="100" weight="1" isUsed="Y" isMandatory="N" matchEmptyValues="Y" conditionType="DONT_CARE" conditionInvert="N"/>
+				<matchRuleField id="matchRuleField-3" matchFieldRef="matchField-3" minScore="75" maxScore="100" weight="1" isUsed="Y" isMandatory="N" matchEmptyValues="Y" conditionType="DONT_CARE" conditionInvert="N"/>
+				<matchRuleField id="matchRuleField-4" matchFieldRef="matchField-4" minScore="75" maxScore="100" weight="1" isUsed="Y" isMandatory="N" matchEmptyValues="Y" conditionType="DONT_CARE" conditionInvert="N"/>
+				<matchRuleField id="matchRuleField-5" matchFieldRef="matchField-5" minScore="75" maxScore="100" weight="1" isUsed="Y" isMandatory="N" matchEmptyValues="Y" conditionType="DONT_CARE" conditionInvert="N"/>
+				<matchRuleField id="matchRuleField-6" matchFieldRef="matchField-6" minScore="80" maxScore="100" weight="1" isUsed="Y" isMandatory="N" matchEmptyValues="Y" conditionType="DONT_CARE" conditionInvert="N"/>
+			</matchRule>
+		</matchProfile>
+
+		<inputFieldmap id="inputFieldMap-1" mode="SERVICE">
+			<inputFieldmapItem id="inputFieldmapItem-1" inputRef="serviceInput-1" inputFieldRef="serviceInputField-2" internalFieldRef="matchField-2"/>
+			<inputFieldmapItem id="inputFieldmapItem-2" inputRef="serviceInput-1" inputFieldRef="serviceInputField-1" internalFieldRef="matchField-1"/>
+			<inputFieldmapItem id="inputFieldmapItem-3" inputRef="serviceInput-1" inputFieldRef="serviceInputField-3" internalFieldRef="matchField-3"/>
+			<inputFieldmapItem id="inputFieldmapItem-4" inputRef="serviceInput-1" inputFieldRef="serviceInputField-4" internalFieldRef="matchField-4"/>
+			<inputFieldmapItem id="inputFieldmapItem-5" inputRef="serviceInput-1" inputFieldRef="serviceInputField-6" internalFieldRef="matchField-6"/>
+			<inputFieldmapItem id="inputFieldmapItem-6" inputRef="serviceInput-1" inputFieldRef="serviceInputField-5" internalFieldRef="matchField-5"/>
+		</inputFieldmap>
+
+		<inputFieldmap id="inputFieldMap-2" mode="INITIAL">
+			<inputFieldmapItem id="inputFieldmapItem-1" inputRef="csvFileInput-1" inputFieldRef="csvInputField-1" internalFieldName="match.Key"/>
+			<inputFieldmapItem id="inputFieldmapItem-2" inputRef="csvFileInput-1" inputFieldRef="csvInputField-2" internalFieldRef="matchField-2"/>
+			<inputFieldmapItem id="inputFieldmapItem-3" inputRef="csvFileInput-1" inputFieldRef="csvInputField-3" internalFieldRef="matchField-2"/>
+			<inputFieldmapItem id="inputFieldmapItem-4" inputRef="csvFileInput-1" inputFieldRef="csvInputField-7" internalFieldRef="matchField-1"/>
+			<inputFieldmapItem id="inputFieldmapItem-14" inputRef="csvFileInput-1" inputFieldRef="csvInputField-16" internalFieldRef="matchField-4"/>
+			<inputFieldmapItem id="inputFieldmapItem-6" inputRef="csvFileInput-1" inputFieldRef="csvInputField-5" internalFieldRef="matchField-3"/>
+			<inputFieldmapItem id="inputFieldmapItem-7" inputRef="csvFileInput-1" inputFieldRef="csvInputField-9" internalFieldRef="matchField-5"/>
+			<inputFieldmapItem id="inputFieldmapItem-8" inputRef="csvFileInput-1" inputFieldRef="csvInputField-11" internalFieldRef="matchField-6"/>
+			<inputFieldmapItem id="inputFieldmapItem-9" inputRef="csvFileInput-1" inputFieldRef="csvInputField-10" internalFieldRef="matchField-6"/>
+			<inputFieldmapItem id="inputFieldmapItem-10" inputRef="csvFileInput-1" inputFieldRef="csvInputField-4" internalFieldRef="matchField-2"/>
+			<inputFieldmapItem id="inputFieldmapItem-11" inputRef="csvFileInput-1" inputFieldRef="csvInputField-8" internalFieldRef="matchField-1"/>
+			<inputFieldmapItem id="inputFieldmapItem-5" inputRef="csvFileInput-1" inputFieldRef="csvInputField-6" internalFieldRef="matchField-4"/>
+			<inputFieldmapItem id="inputFieldmapItem-12" inputRef="csvFileInput-1" inputFieldRef="csvInputField-19" internalFieldRef="matchField-4"/>
+		</inputFieldmap>
+
+		<outputFieldmap id="outputFieldmap-1" outputRef="serviceOutput-1">
+			<outputFieldmapItem id="outputFieldmapItem-1" outputFieldRef="serviceOutputField-1" internalFieldName="match.Key"/>
+			<outputFieldmapItem id="outputFieldmapItem-2" outputFieldRef="serviceOutputField-2" internalFieldName="match.RuleId"/>
+			<outputFieldmapItem id="outputFieldmapItem-3" outputFieldRef="serviceOutputField-3" internalFieldName="match.Score"/>
+			<outputFieldmapItem id="outputFieldmapItem-4" outputFieldRef="serviceOutputField-4" internalFieldName="match.SingleScores"/>
+			<outputFieldmapItem id="outputFieldmapItem-5" outputFieldRef="serviceOutputField-5" internalFieldName="match.InternalData"/>
+			<outputFieldmapItem id="outputFieldmapItem-6" outputFieldRef="serviceOutputField-6" internalFieldName="match.RuleName"/>
+		</outputFieldmap>
+
+	</matchProject>
+
+</configuration>

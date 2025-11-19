@@ -1,0 +1,37 @@
+version: '3.8'
+services:
+
+  match:
+    image: tolerantsoftware/match:11
+    container_name: match
+    mem_limit: 6g
+    mem_reservation: 512M
+    cpus: 4
+    volumes:
+      # persist match logs
+      - match-logs:/opt/tolerant/logs
+      # Licenses and data must be provided for the container to run properly
+      # Example for custom configuration via volume:
+      # - match-config:/opt/tolerant/config
+      # Example for custom data via volume
+      # - match-data:/opt/tolerant/data
+    environment:
+      # username and password of a admin for the health check, in case the security is activated
+      - HEALTH_USER=admin
+      - HEALTH_PASS=admin
+      # service id
+      - TLMATCH_SERVICE_ID=match
+      # number of processors to be used by the JVM 
+      - JVM_OPT_ACTIVE_PROCESSOR_COUNT=4
+      - TZ=Europe/Berlin
+    ports:
+      - 13131:8080
+
+
+volumes:
+   match-logs:
+   # Examples for external created volumes with custom configuration and data
+   # match-config
+   #   external: true
+   # match-data
+   #   external: true

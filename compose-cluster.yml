@@ -1,0 +1,84 @@
+version: '3.8'
+services:
+
+  match_node1:
+    image: tolerantsoftware/match:11
+    container_name: node1
+    restart: unless-stopped
+    mem_limit: 6g
+    mem_reservation: 512M
+    cpus: 4
+    volumes:
+      # persist match logs
+      - match-logs-node1:/opt/tolerant/logs
+      # Example for presentation purposes only:
+      - type: bind
+        source: ./cluster-config/node1/matchserviceconfig.xml
+        target: /opt/tolerant/config-default/matchserviceconfig.xml
+      # Example for custom configuration via volume:
+      # - match-config-node1:/opt/tolerant/config
+      # Example for custom data via volume
+      # - match-data-node1:/opt/tolerant/data
+    environment:
+      # username and password of a admin for the health check, in case the security is activated
+      - HEALTH_USER=admin
+      - HEALTH_PASS=admin
+      # service id
+      - TLMATCH_SERVICE_ID=node1
+      # number of processors to be used by the JVM
+      - JVM_OPT_ACTIVE_PROCESSOR_COUNT=4
+      - TZ=Europe/Berlin
+    ports:
+      - 10000:8080
+    networks:
+      - cluster  
+  
+  match_node2:
+    image: tolerantsoftware/match:11
+    container_name: node2
+    restart: unless-stopped
+    mem_limit: 6g
+    mem_reservation: 512M
+    cpus: 4
+    volumes:
+      # persist match logs
+      - match-logs-node2:/opt/tolerant/logs
+      # Example for presentation purposes only:
+      - type: bind
+        source: ./cluster-config/node2/matchserviceconfig.xml
+        target: /opt/tolerant/config-default/matchserviceconfig.xml
+      # Example for custom configuration via volume:
+      # - match-config-node2:/opt/tolerant/config
+      # Example for custom data via volume
+      # - match-data-node2:/opt/tolerant/data
+    environment:
+      # username and password of a admin for the health check, in case the security is activated
+      - HEALTH_USER=admin
+      - HEALTH_PASS=admin
+      # service id
+      - TLMATCH_SERVICE_ID=node2
+      # number of processors to be used by the JVM
+      - JVM_OPT_ACTIVE_PROCESSOR_COUNT=4
+      - TZ=Europe/Berlin
+    ports:
+      - 10001:8080
+    networks:
+      - cluster
+
+volumes:
+   match-logs-node1:
+   match-logs-node2:
+   # Examples for external created volumes with custom configuration and data
+   # match-config-node1
+   #   external: true
+   # match-config-node2
+   #   external: true
+   # match-data-node1
+   #   external: true
+   # match-data-node2
+   #   external: true
+
+networks:
+  cluster:
+    name: cluster-network
+    external: false
