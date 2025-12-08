@@ -1,18 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE configuration SYSTEM "config/config.dtd" >
 <configuration version="11.0">
-	<matchRuntime id="engine1" threadCount="4" queueSize="10" serviceTimeout="10000" reqLogDbNrCols="20" reqLogDbParTempl="%name=%value" clusterName="TEST" clusterNodeName="node1" clusterSyncServicePort="10100" clusterPort="5701" clusterMemberAddresses="node1,node2">
-		<logging id="logging-1" maxBackups="6" rolloverParam="25" compression="NONE" append="Y" anonymizeMethod="OFF" rolloverMode="SIZE">
-			<log id="log-1" type="TRACE" level="INFO" filepath="$TLLOGS/trace_match_service.log" rolloverMode="TIME" maxBackups="8" rolloverParam="yyyy-MM-dd" compression="NONE" append="Y"/>
-			<log id="log-2" type="LOG" level="INFO" filepath="$TLLOGS/log_match_service.log" rolloverMode="TIME" maxBackups="8" rolloverParam="yyyy-MM-dd" compression="NONE" append="Y"/>
-		</logging>
+	<matchRuntime id="engine1" threadCount="4" queueSize="10" serviceTimeout="10000"  clusterName="TEST" clusterNodeName="node1" clusterSyncServicePort="10100" clusterPort="5701" clusterMemberAddresses="node1,node2">
+
 	</matchRuntime>
 
-	<matchProject id="matchProject-1" maxHistoryDuration="30" fullSavepointSchedule="0 0 03 ? * SUN" name="Example" active="Y" rejectFiles="Y" testmode="N" maxErrors="0" clusterMode="MASTER_SLAVE" wildcardOperation="N" ekPartitionPrefixLength="100" autoSave="Y" saveSchedule="0 0 23 * * ?" nrFullSavepoints="1" ekPartitionCount="1000">
-		<logging id="logging-1" maxBackups="3" rolloverParam="20" compression="NONE" append="Y" anonymizeMethod="OFF" rolloverMode="SIZE">
-			<log id="log-0" type="LOG" level="INFO" filepath="$TLLOGS/log_match_matchProject_1.log" rolloverMode="TIME" maxBackups="3" rolloverParam="yyyy-ww" compression="NONE" append="Y"/>
-			<log id="log-1" type="TRACE" level="WARN" filepath="$TLLOGS/trace_match_matchProject_1.log" rolloverMode="TIME" maxBackups="3" rolloverParam="yyyy-ww" compression="NONE" append="Y"/>
-		</logging>
+	<matchProject id="matchProject-1" maxHistoryDuration="30" fullSavepointSchedule="0 0 03 ? * SUN" name="Example" active="Y" rejectFiles="Y" testmode="N" clusterMode="MASTER_SLAVE" wildcardOperation="N" ekPartitionPrefixLength="100" autoSave="Y" saveSchedule="0 0 23 * * ?" nrFullSavepoints="1" ekPartitionCount="1000">
+
 		<normalizeFile id="normalizeFile-1" filepath="$TLCONFIG/normalizer.ini"/>
 		<synonymFile id="Synonyme" filepath="$TLCONFIG/synonymsDemo.ini" codepage="UTF-8" caseSensitive="N" allowEmptyResults="Y"/>
 		<matchField id="matchField-1" name="Street" type="SINGLESTRING" normalizerList="DEFAULT"/>

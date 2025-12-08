@@ -1,0 +1,39 @@
+services:
+  batch:
+    image: ${TMATCH_DOCKER_REGISTRY}/match:${TMATCH_VERSION}
+    entrypoint: ["matchBatch.sh", "examples/match_batch_example_self/config/match_batch_example_self.xml", "matchBatchSELFCompanies"]
+    mem_limit: 6g
+    mem_reservation: 2g
+    cpus: 4
+    healthcheck:
+      test: ["NONE"]
+    volumes:
+      # persist match logs
+      - match-logs:/opt/tolerant/logs
+      # Example for custom configuration via volume:
+      - match-config:/opt/tolerant/config
+      # Example for custom data via volume
+      - match-data:/opt/tolerant/data
+      # Example for custom protocols via volume
+      - match-protocols:/opt/tolerant/protocols
+    environment:
+      # number of processors to be used by the JVM
+      - JVM_OPT_ACTIVE_PROCESSOR_COUNT=4
+      # Set the min and max ram percentage for the JVM
+      - JVM_OPT_MIN_RAM_PERCENTAGE=50
+      - JVM_OPT_MAX_RAM_PERCENTAGE=80
+      - TZ=${TZ}
+      # If no prometheus export is wanted, set to false
+      - TL_PROMETHEUS_METRICS_ENABLED=false
+      - METRICS_ENABLED=false
+      # comment this line in to change the logging profile. possible values: anonymized, console, request, jdbc or multi-project
+      # - LOGGING_PROFILE=console
+
+volumes:
+  match-logs:
+  match-protocols:
+  # Examples for external created volumes with custom configuration and data
+  match-config:
+  #   external: true
+  match-data:
+  #   external: true

@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: match-env
+  namespace: default
+data:
+  SECURITY_ENABLED: 'false'
+  CLUSTER_SYNC_PORT: '10100'

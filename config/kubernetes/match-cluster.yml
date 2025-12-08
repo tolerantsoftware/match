@@ -1,0 +1,205 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: hazelcast-cluster-role
+rules:
+  - apiGroups:
+      - ""
+      # Access to apps API is only required to support automatic cluster state management
+      # when persistence (hot-restart) is enabled.
+      - apps
+    resources:
+      - endpoints
+      - pods
+      - nodes
+      - services
+      # Access to statefulsets resource is only required to support automatic cluster state management
+      # when persistence (hot-restart) is enabled.
+      - statefulsets
+    verbs:
+      - get
+      - list
+      # Watching resources is only required to support automatic cluster state management
+      # when persistence (hot-restart) is enabled.
+      - watch
+  - apiGroups:
+      - "discovery.k8s.io"
+    resources:
+      - endpointslices
+    verbs:
+      - get
+      - list
+
+---
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: hazelcast-cluster-role-binding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: hazelcast-cluster-role
+subjects:
+  - kind: ServiceAccount
+    name: default
+    namespace: default
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: hz-hazelcast
+  name: hz-hazelcast
+spec:
+  ports:
+    - name: "5701"
+      port: 5701
+      protocol: TCP
+      targetPort: 5701
+  selector:
+    role: hazelcast
+  type: ClusterIP
+status:
+  loadBalancer: {}
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: match
+  name: lb-match-backend
+spec:
+  ports:
+    - port: 9090
+      targetPort: 8080
+  selector:
+    app: match
+  type: LoadBalancer
+status:
+  loadBalancer: {}
+
+---
+
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: match-backend
+spec:
+  serviceName: match
+  # change the replicas if you want to have more TOLERANT Match nodes
+  replicas: 5
+  selector:
+    matchLabels:
+      app: match
+      tier: backend
+  template:
+    metadata:
+      labels:
+        app: match
+        tier: backend
+        role: hazelcast # this should be the same value set for the hazelcast ClusterIP
+    spec:
+      # Scale to multiple nodes
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/worker
+                    operator: In
+                    values:
+                      - worker
+
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - match
+                topologyKey: kubernetes.io/hostname
+
+      # Account for SaveOnShutdown
+      terminationGracePeriodSeconds: 30
+
+      # Match Backend Container
+      containers:
+        # TOLERANT Match Backend image
+        - image: tolerantsoftware/match:12.0
+          name: match-backend
+          imagePullPolicy: Always # During development. Please remove the line in production
+          # Following environment variables are used in the configuration
+          envFrom:
+            - configMapRef:
+                name: match-env
+          env:
+            - name: POD_INDEX
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.labels['apps.kubernetes.io/pod-index']
+          volumeMounts:
+            # Persistent Volume for TLDATA. This setting is needed if you are using a file-based paging database.
+            - name: match-persistent-storage
+              mountPath: /opt/tolerant/data
+            # Mount configuration from configMaps
+            - name: match-config
+              mountPath: /opt/tolerant/config
+
+          # Startup of the container
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            failureThreshold: 100
+            periodSeconds: 10
+
+          # Liveness of the container
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            failureThreshold: 1
+            periodSeconds: 10
+
+          # Readiness of the container
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            failureThreshold: 1
+            periodSeconds: 10
+
+      volumes:
+        - name: match-config
+          projected:
+            sources:
+              - configMap:
+                  name: match-service-config
+              - configMap:
+                  name: match-cluster-config
+              - configMap:
+                  name: match-normalizer
+              - configMap:
+                  name: match-synonyms
+              - configMap:
+                  name: match-set-env
+
+  # Using Volume Claim Template with the StatefulSet to avoid having hash values in the pod names
+  volumeClaimTemplates:
+    - metadata:
+        name: match-persistent-storage
+      spec:
+        storageClassName: "local"
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: 1Gi
+
