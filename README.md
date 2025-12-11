@@ -8,42 +8,48 @@
 +-- config
 |   +-- grafana
 |   |   +-- dashboards
-|   |   |   +-- dashboard.yml            # a configuration file for grafana
-|   |   |   +-- main_dashboard.json      # an example dashboard to display metrics data
+|   |   |   +-- cluster
+|   |   |   |   +-- dashboard.yml            # a configuration file for grafana
+|   |   |   |   +-- main_dashboard.json      # an example dashboard to display metrics data
+|   |   |   +-- service
+|   |   |   |   +-- dashboard.yml            # a configuration file for grafana
+|   |   |   |   +-- main_dashboard.json      # an example dashboard to display metrics data
 |   |   +-- datasources
-|   |       +-- datasource.yml           # an example datasource's configuration to request the data from
+|   |       +-- datasource.yml               # an example datasource's configuration to request the data from
 |   +-- keycloak
 |   |   +-- import
-|   |       +-- tolerant-realm.json      # an example keycloak configuration for TOLERANT
+|   |       +-- tolerant-realm.json          # an example keycloak configuration for TOLERANT
 |   +-- kubernetes
-|   |   +-- match-cluster.yml            # an example kubernetes setup for match a cluster
-|   |   +-- match-cluster-config.yml     # example configurations for the kubernetes match cluster example
-|   |   +-- match-env.yml                # environment variables for the kubernetes match cluster example
-|   |   +-- match-cxpose.yml             # an example proxy configuration for the kubernetes match cluster example
+|   |   +-- match-cluster.yml                # an example kubernetes setup for match a cluster
+|   |   +-- match-cluster-config.yml         # example configurations for the kubernetes match cluster example
+|   |   +-- match-env.yml                    # environment variables for the kubernetes match cluster example
+|   |   +-- match-cxpose.yml                 # an example proxy configuration for the kubernetes match cluster example
 |   +-- nginx
 |   |   +-- ssl
-|   |   |   +-- certs                    # a folder to store the self-assigned certificate for the nginx 
-|   |   |   +-- private                  # a folder to store the private key for the nginx
-|   |   +-- default.conf.template        # an example of nginx configuration for forwarding request to TOLERANT Match
-|   |   +-- default.no.gui.conf.template # an example of nginx configuration without gui for forwarding request to TOLERANT Match
-|   |   +-- httppaswd                    # an example password file in case of basic auth
+|   |   |   +-- certs                        # a folder to store the self-assigned certificate for the nginx 
+|   |   |   +-- private                      # a folder to store the private key for the nginx
+|   |   +-- default.conf.template            # an example of nginx configuration for forwarding request to TOLERANT Match
+|   |   +-- default.no.gui.conf.template     # an example of nginx configuration without gui for forwarding request to TOLERANT Match
+|   |   +-- default_cluster.conf.template    # an example of nginx configuration for forwarding request to the TOLERANT Match cluster example
+|   |   +-- httppaswd                        # an example password file in case of basic auth
 |   |   +-- locations
-|   |   |   +-- keycloak.loc.template    # an example of nginx location configuration for forwarding request to the Keycloak example
-|   |   +-- ssl.conf.template            # an example of nginx configuration for forwarding https request to TOLERANT Match
-|   |   +-- ssl.no.gui.conf.template     # an example of nginx configuration without gui for forwarding https request to TOLERANT Match
+|   |   |   +-- keycloak.loc.template        # an example of nginx location configuration for forwarding request to the Keycloak example
+|   |   +-- ssl.conf.template                # an example of nginx configuration for forwarding https request to TOLERANT Match
+|   |   +-- ssl.no.gui.conf.template         # an example of nginx configuration without gui for forwarding https request to TOLERANT Match
 |   +-- node1
-|   |   +-- matchserviceconfig.xml       # an example configuration for cluster node 1       
+|   |   +-- matchserviceconfig.xml           # an example configuration for cluster node 1       
 |   +-- node2
-|   |   +-- matchserviceconfig.xml       # an example configuration for cluster node 2
+|   |   +-- matchserviceconfig.xml           # an example configuration for cluster node 2
 |   +-- openssl
-|   |   +-- docker-entrypoint.sh         # an entrypoint for the openssl image to create ssl certificates 
-|   |   +-- Dockerfile                   # a dockerfile to build the openssl image on startup
+|   |   +-- docker-entrypoint.sh             # an entrypoint for the openssl image to create ssl certificates 
+|   |   +-- Dockerfile                       # a dockerfile to build the openssl image on startup
 |   +-- prometheus
-|       +-- prometheus.yml               # a prometheus configuration for collecting metrics data
-+-- .env                                 # a file containing variables for the compose files
-+-- compose.yml                          # an example configuration for docker compose
-+-- compose-batch.yml                    # an example configuration for a batch process in docker compose
-+-- compose-secure.yml                   # an example configuration for docker compose with keycloak and https
+|       +-- prometheus.yml                   # a prometheus configuration for collecting metrics data
+|       +-- prometheus-cluster.yml           # a prometheus configuration for collecting metrics data for match the cluster example
++-- .env                                     # a file containing variables for the compose files
++-- compose.yml                              # an example configuration for docker compose
++-- compose-batch.yml                        # an example configuration for a batch process in docker compose
++-- compose-secure.yml                       # an example configuration for docker compose with keycloak and https
 +-- README.md
 ```
 
