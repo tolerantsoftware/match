@@ -1,0 +1,131 @@
+{{- $dbType := include "tolerant-match.dbType" . -}}
+{{- $isPostgres := eq $dbType "postgres" -}}
+{{- $isMariadb := eq $dbType "mariadb" -}}
+{{- if and (or $isPostgres $isMariadb) .Values.global.db.embeddedPagingDatabase.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tolerant-match.fullname" . }}-{{ $dbType }}
+  labels:
+    {{- include "tolerant-match.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: {{ $dbType }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "tolerant-match.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: {{ $dbType }}
+  template:
+    metadata:
+      labels:
+        {{- include "tolerant-match.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: {{ $dbType }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      serviceAccountName: {{ include "tolerant-match.serviceAccountName" . }}
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ $dbType }}
+          image: {{ ternary (.Values.containers.mariadb.image | default "mariadb:11.4") (.Values.containers.postgres.image | default "postgres:16.1") $isMariadb }}
+          imagePullPolicy: {{ .Values.image.pullPolicy | default "IfNotPresent" }}
+
+          livenessProbe:
+            {{- if $isPostgres }}
+            exec:
+              command: ["pg_isready", "-U", {{ .Values.global.db.user | quote }}]
+            {{- else }}
+            exec:
+              command:
+                - sh
+                - -c
+                - mysqladmin ping -h 127.0.0.1 -u"${MARIADB_USER}" -p"${MARIADB_PASSWORD}"
+            {{- end }}
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            {{- if $isPostgres }}
+            exec:
+              command: ["pg_isready", "-U", {{ .Values.global.db.user | quote }}]
+            {{- else }}
+            exec:
+              command:
+                - sh
+                - -c
+                - mysqladmin ping -h 127.0.0.1 -u"${MARIADB_USER}" -p"${MARIADB_PASSWORD}"
+            {{- end }}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          {{- if $isPostgres }}
+          {{- with .Values.containers.postgres.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- else }}
+          {{- with .Values.containers.mariadb.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- end }}
+          {{- with .Values.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+
+          ports:
+            - containerPort: {{ include "tolerant-match.dbPort" . }}
+          env:
+            {{- if $isPostgres }}
+            - name: POSTGRES_DB
+              value: {{ .Values.global.db.name | quote }}
+            - name: POSTGRES_USER
+              value: {{ .Values.global.db.user | quote }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "tolerant-match.dbPasswordSecretName" . }}
+                  key: {{ include "tolerant-match.dbPasswordSecretKey" . }}
+            {{- else }}
+            - name: MARIADB_DATABASE
+              value: {{ .Values.global.db.name | quote }}
+            - name: MARIADB_USER
+              value: {{ .Values.global.db.user | quote }}
+            - name: MARIADB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "tolerant-match.dbPasswordSecretName" . }}
+                  key: {{ include "tolerant-match.dbPasswordSecretKey" . }}
+            - name: MARIADB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "tolerant-match.dbPasswordSecretName" . }}
+                  key: {{ include "tolerant-match.dbPasswordSecretKey" . }}
+            {{- end }}
+
+          volumeMounts:
+            - name: {{ $dbType }}-storage
+              mountPath: {{ ternary "/var/lib/mysql" "/var/lib/postgresql/data" $isMariadb }}
+            {{- with .Values.volumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+      volumes:
+        - name: {{ $dbType }}-storage
+          persistentVolumeClaim:
+            claimName: {{ include "tolerant-match.fullname" . }}-{{ $dbType }}-data
+        {{- with .Values.volumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+{{- end }}

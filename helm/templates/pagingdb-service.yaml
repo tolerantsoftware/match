@@ -1,0 +1,18 @@
+{{- $dbType := include "tolerant-match.dbType" . -}}
+{{- $isPostgres := eq $dbType "postgres" -}}
+{{- $isMariadb := eq $dbType "mariadb" -}}
+{{- if and (or $isPostgres $isMariadb) .Values.global.db.embeddedPagingDatabase.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "tolerant-match.fullname" . }}-{{ $dbType }}
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ include "tolerant-match.dbPort" . }}
+      targetPort: {{ include "tolerant-match.dbPort" . }}
+      protocol: TCP
+  selector:
+    {{- include "tolerant-match.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: {{ $dbType }}
+{{- end }}

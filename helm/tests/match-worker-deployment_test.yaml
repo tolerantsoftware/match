@@ -1,0 +1,595 @@
+suite: match deployment
+templates:
+  - templates/match-worker-deployment.yaml
+tests:
+  - it: renders RocksDB as a single-replica StatefulSet
+    set:
+      global.db.type: rocksdb
+    asserts:
+      - isKind:
+          of: StatefulSet
+      - equal:
+          path: spec.replicas
+          value: 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_STATE_STORE
+            value: "file"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_ENV_PROFILE
+            value: "k8s"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_LEASE_TTL_MILLIS
+            value: "1800000"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_LEASE_HEARTBEAT_MILLIS
+            value: "10000"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_FORCED_RESYNC_WAIT_ALL_SYNCHRONIZED_TIMEOUT_MILLIS
+            value: "300000"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_RESYNC_ALLOW_SAME_EPOCH_VERSION_MISMATCH
+            value: "false"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_STATE_MAP_NAME
+            value: "ProjectSyncState"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_CURSOR_MAP_NAME
+            value: "ProjectSyncCursor"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TLMATCH_SERVICE_ID
+            value: RELEASE-NAME-tolerant-match-match
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CLUSTER_SYNC_SERVICE_PORT
+            value: "10100"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HAZELCAST_PORT
+            value: "5701"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DB_DEFAULT_URL
+            value: /opt/tolerant/data/paging
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GUI_ENABLED
+            value: "false"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TL_PROMETHEUS_METRICS_ENABLED
+            value: "false"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SECURITY_ENABLED
+            value: "false"
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IDENTITY_PROVIDER_URL
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MATCH_DB_PREFIX
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.path
+          value: /health/liveness
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /health/readiness
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.httpGet.path
+          value: /health/readiness
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.httpGet.port
+          value: http
+      - isNull:
+          path: spec.template.spec.containers[0].lifecycle
+
+  - it: mounts runtime config pvc when config management mode is runtime
+    set:
+      config.managementMode: runtime
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: match-runtime-config-volume
+            persistentVolumeClaim:
+              claimName: RELEASE-NAME-tolerant-match-match-runtime-config
+      - notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: match-config-volume
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].name
+          value: match-runtime-config-volume
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: seed-runtime-config
+      - equal:
+          path: spec.template.spec.initContainers[0].image
+          value: busybox:1.36
+      - equal:
+          path: spec.template.spec.initContainers[0].volumeMounts[0].name
+          value: match-runtime-config-volume
+      - equal:
+          path: spec.template.spec.initContainers[0].volumeMounts[0].mountPath
+          value: /runtime-config
+      - equal:
+          path: spec.template.spec.initContainers[0].volumeMounts[1].name
+          value: match-runtime-config-seed
+      - isNull:
+          path: spec.template.spec.initContainers[1]
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: match-runtime-config-seed
+            projected:
+              sources:
+                - configMap:
+                    name: RELEASE-NAME-tolerant-match-match-config-rocksdb
+                - configMap:
+                    name: RELEASE-NAME-tolerant-match-match-normalizer
+                - configMap:
+                    name: RELEASE-NAME-tolerant-match-match-synonyms
+
+  - it: does not render runtime config seed init container when disabled
+    set:
+      config.managementMode: runtime
+      persistence.runtimeConfig.seedFromConfigMaps.enabled: false
+    asserts:
+      - isNull:
+          path: spec.template.spec.initContainers
+      - notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: match-runtime-config-seed
+
+  - it: renders optional match gui sidecar when enabled
+    set:
+      containers.gui.enabled: true
+      containers.gui.port: 8090
+      metrics.enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GUI_ENABLED
+            value: "true"
+      - contains:
+          path: spec.template.spec.containers
+          content:
+            name: match-gui
+            image: tolerantsoftware/match-gui:12.1
+            imagePullPolicy: IfNotPresent
+            env:
+              - name: GUI_BASE_PATH
+                value: /ui
+              - name: API_BASE_PATH
+                value: /
+            ports:
+              - containerPort: 8090
+                name: gui-http
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TL_PROMETHEUS_METRICS_ENABLED
+            value: "true"
+
+  - it: renders gui base paths from first-class fields and keeps extra gui env vars
+    set:
+      containers.gui.enabled: true
+      containers.gui.basePath: /ui2
+      containers.gui.apiBasePath: /
+      containers.gui.env:
+        - name: GUI_BASE_PATH
+          value: /legacy
+        - name: API_BASE_PATH
+          value: /legacy-api
+        - name: GUI_THEME
+          value: dark
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[1].env
+          content:
+            name: GUI_BASE_PATH
+            value: /ui2
+      - contains:
+          path: spec.template.spec.containers[1].env
+          content:
+            name: API_BASE_PATH
+            value: /
+      - contains:
+          path: spec.template.spec.containers[1].env
+          content:
+            name: GUI_THEME
+            value: dark
+
+  - it: renders oidc env vars when security is enabled
+    set:
+      security.enabled: true
+      security.oidc.identityProviderUrl: https://idp.example.com/keycloak
+      security.oidc.realm: tolerant
+      security.oidc.clientId: match
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SECURITY_ENABLED
+            value: "true"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IDENTITY_PROVIDER_URL
+            value: https://idp.example.com/keycloak
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: INTERNAL_IDENTITY_PROVIDER_URL
+            value: https://idp.example.com/keycloak
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TOLERANT_REALM
+            value: tolerant
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TOLERANT_CLIENT_ID
+            value: match
+
+  - it: disables worker gui when master mode is enabled
+    set:
+      master.enabled: true
+      containers.gui.enabled: false
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GUI_ENABLED
+            value: "false"
+      - notContains:
+          path: spec.template.spec.containers
+          content:
+            name: match-gui
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: match-data
+            ephemeral:
+              volumeClaimTemplate:
+                spec:
+                  accessModes:
+                    - ReadWriteOnce
+                  resources:
+                    requests:
+                      storage: 10Gi
+
+  - it: renders Postgres as a scalable StatefulSet with pod-specific env
+    set:
+      global.db.type: postgres
+      global.match.hazelcast.enabled: true
+      replicaCount: 2
+    asserts:
+      - isKind:
+          of: StatefulSet
+      - equal:
+          path: spec.replicas
+          value: 2
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: POD_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MATCH_DB_PREFIX
+            value: $(POD_NAME)
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CLUSTER_SYNC_SERVICE_PORT
+            value: "10100"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HAZELCAST_PORT
+            value: "5701"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TLMATCH_SERVICE_ID
+            value: $(POD_NAME)
+      - contains:
+          path: spec.template.spec.containers[0].ports
+          content:
+            name: cluster-sync
+            containerPort: 10100
+      - contains:
+          path: spec.template.spec.volumes[0].projected.sources
+          content:
+            configMap:
+              name: RELEASE-NAME-tolerant-match-match-hazelcast-config
+
+  - it: renders MariaDB as a scalable StatefulSet with pod-specific env
+    set:
+      global.db.type: mariadb
+      global.match.hazelcast.enabled: true
+      replicaCount: 2
+    asserts:
+      - isKind:
+          of: StatefulSet
+      - equal:
+          path: spec.replicas
+          value: 2
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MATCH_DB_TYPE
+            value: MYSQL
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MATCH_DB_PREFIX
+            value: $(POD_NAME)
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TLMATCH_SERVICE_ID
+            value: $(POD_NAME)
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DB_DEFAULT_URL
+            value: jdbc:mariadb://RELEASE-NAME-tolerant-match-mariadb:3306/match
+
+  - it: ignores global.db.port for embedded postgres
+    set:
+      global.db.type: postgres
+      global.db.port: 15432
+      global.db.embeddedPagingDatabase.enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DB_DEFAULT_URL
+            value: jdbc:postgresql://RELEASE-NAME-tolerant-match-postgres:5432/match
+
+  - it: ignores global.db.port for embedded mariadb
+    set:
+      global.db.type: mariadb
+      global.db.port: 13306
+      global.db.embeddedPagingDatabase.enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DB_DEFAULT_URL
+            value: jdbc:mariadb://RELEASE-NAME-tolerant-match-mariadb:3306/match
+
+  - it: fails for external postgres when host is missing
+    set:
+      global.db.type: postgres
+      global.db.embeddedPagingDatabase.enabled: false
+    asserts:
+      - failedTemplate:
+          errorMessage: "global.db.host is required when global.db.type=postgres and global.db.embeddedPagingDatabase.enabled=false"
+
+  - it: fails for external mariadb when host is missing
+    set:
+      global.db.type: mariadb
+      global.db.embeddedPagingDatabase.enabled: false
+    asserts:
+      - failedTemplate:
+          errorMessage: "global.db.host is required when global.db.type=mariadb and global.db.embeddedPagingDatabase.enabled=false"
+
+  - it: omits startup probe when explicitly disabled
+    set:
+      global.db.type: rocksdb
+      containers.match.startupProbe: null
+    asserts:
+      - isNull:
+          path: spec.template.spec.containers[0].startupProbe
+
+  - it: renders RocksDB cluster mode with scalable replicas and pod-specific identity
+    set:
+      global.db.type: rocksdb
+      global.db.rocksdbCluster.enabled: true
+      global.match.hazelcast.enabled: true
+      replicaCount: 2
+    asserts:
+      - isKind:
+          of: StatefulSet
+      - equal:
+          path: spec.replicas
+          value: 2
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: POD_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CLUSTER_SYNC_SERVICE_PORT
+            value: "10100"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HAZELCAST_PORT
+            value: "5701"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TLMATCH_SERVICE_ID
+            value: $(POD_NAME)
+
+  - it: renders RocksDB ephemeral data volume when explicitly enabled
+    set:
+      global.db.type: rocksdb
+      persistence.data.ephemeral.enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: match-data
+            ephemeral:
+              volumeClaimTemplate:
+                spec:
+                  accessModes:
+                    - ReadWriteOnce
+                  resources:
+                    requests:
+                      storage: 10Gi
+      - isNull:
+          path: spec.volumeClaimTemplates
+
+  - it: reuses persistence.data settings for RocksDB ephemeral pvc claim template
+    set:
+      global.db.type: rocksdb
+      persistence.data.ephemeral.enabled: true
+      persistence.data.accessMode: ReadWriteMany
+      persistence.data.size: 8Gi
+      persistence.data.storageClassName: scratch-storage-class
+      persistence.data.ephemeral.metadata.labels.type: my-frontend-volume
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: match-data
+            ephemeral:
+              volumeClaimTemplate:
+                metadata:
+                  labels:
+                    type: my-frontend-volume
+                spec:
+                  accessModes:
+                    - ReadWriteMany
+                  storageClassName: scratch-storage-class
+                  resources:
+                    requests:
+                      storage: 8Gi
+
+  - it: renders jdbc sync-state env vars when jdbc store is selected
+    set:
+      global.db.type: postgres
+      global.match.syncState.store: jdbc
+      global.match.syncState.jdbc.url: jdbc:postgresql://db.example:5432/match
+      global.match.syncState.jdbc.user: syncuser
+      global.match.syncState.jdbc.password: syncpw
+      global.match.syncState.jdbc.table: TMATCH_SYNC
+      global.match.syncState.jdbc.cursorTable: TMATCH_SYNC_CURSOR
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_STATE_STORE
+            value: "jdbc"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_STATE_JDBC_URL
+            value: "jdbc:postgresql://db.example:5432/match"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_STATE_JDBC_USER
+            value: "syncuser"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_STATE_JDBC_PASSWORD
+            value: "syncpw"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_STATE_JDBC_TABLE
+            value: "TMATCH_SYNC"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_CURSOR_JDBC_TABLE
+            value: "TMATCH_SYNC_CURSOR"
+
+  - it: renders jdbc sync-state password secret ref when configured
+    set:
+      global.db.type: postgres
+      global.match.syncState.store: jdbc
+      global.match.syncState.jdbc.url: jdbc:postgresql://db.example:5432/match
+      global.match.syncState.jdbc.passwordSecretName: sync-state-secret
+      global.match.syncState.jdbc.passwordSecretKey: password
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_STATE_JDBC_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: sync-state-secret
+                key: password
+
+  - it: renders environment profile wiring
+    set:
+      global.match.environmentProfile: aws
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_ENV_PROFILE
+            value: "aws"
+
+  - it: renders sync lease timing env vars
+    set:
+      global.match.syncLease.ttlMillis: 900000
+      global.match.syncLease.heartbeatMillis: 5000
+      global.match.syncLease.waitAllSynchronizedTimeoutMillis: 120000
+      global.match.initialLoadMetadata.allowSameEpochVersionMismatch: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_LEASE_TTL_MILLIS
+            value: "900000"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_LEASE_HEARTBEAT_MILLIS
+            value: "5000"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_FORCED_RESYNC_WAIT_ALL_SYNCHRONIZED_TIMEOUT_MILLIS
+            value: "120000"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_RESYNC_ALLOW_SAME_EPOCH_VERSION_MISMATCH
+            value: "true"

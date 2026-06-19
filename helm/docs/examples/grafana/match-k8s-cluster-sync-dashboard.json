@@ -1,0 +1,503 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus",
+      "description": "",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "target": {
+          "limit": 100,
+          "matchAny": false,
+          "tags": [],
+          "type": "dashboard"
+        },
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "type": "row",
+      "title": "Cluster Sync Request Dedupe",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Replay / Evictions / Cache Entries",
+      "id": 2,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 1
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "cluster_sync_request_dedupe_replay_count{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "replay-count {{projectId}}"
+        },
+        {
+          "refId": "B",
+          "expr": "cluster_sync_request_dedupe_ttl_evictions{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "ttl-evictions {{projectId}}"
+        },
+        {
+          "refId": "C",
+          "expr": "cluster_sync_request_dedupe_size_evictions{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "size-evictions {{projectId}}"
+        },
+        {
+          "refId": "D",
+          "expr": "cluster_sync_request_dedupe_cache_entries{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "cache-entries {{projectId}}"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Cluster Sync CAS",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 9
+      },
+      "id": 3,
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Attempts / Retries / Successes / Failures",
+      "id": 4,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 10
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "cluster_sync_sync_state_cas_attempts{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "attempts {{projectId}}"
+        },
+        {
+          "refId": "B",
+          "expr": "cluster_sync_sync_state_cas_retries{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "retries {{projectId}}"
+        },
+        {
+          "refId": "C",
+          "expr": "cluster_sync_sync_state_cas_successes{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "successes {{projectId}}"
+        },
+        {
+          "refId": "D",
+          "expr": "cluster_sync_sync_state_cas_failures{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "failures {{projectId}}"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Cluster Transfer Backpressure",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 18
+      },
+      "id": 5,
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Global Backpressure",
+      "id": 6,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 19
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "cluster_sync_transfer_backpressure_global_in_use{namespace=~\"$namespace\",pod=~\"$pod\"}",
+          "legendFormat": "global-in-use {{pod}}"
+        },
+        {
+          "refId": "B",
+          "expr": "cluster_sync_transfer_backpressure_global_timeouts{namespace=~\"$namespace\",pod=~\"$pod\"}",
+          "legendFormat": "global-timeouts {{pod}}"
+        },
+        {
+          "refId": "C",
+          "expr": "cluster_sync_transfer_backpressure_adaptive_parallelism{namespace=~\"$namespace\",pod=~\"$pod\"}",
+          "legendFormat": "adaptive-parallelism {{pod}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Project Backpressure",
+      "id": 7,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 19
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "cluster_sync_transfer_backpressure_project_in_use{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "project-in-use {{projectId}}"
+        },
+        {
+          "refId": "B",
+          "expr": "cluster_sync_transfer_backpressure_project_timeouts{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "project-timeouts {{projectId}}"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Cluster Sync SLO",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 27
+      },
+      "id": 8,
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Sync Result Counts",
+      "id": 9,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 28
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "cluster_sync_slo_success_count{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "success-count {{projectId}}"
+        },
+        {
+          "refId": "B",
+          "expr": "cluster_sync_slo_failure_count{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "failure-count {{projectId}}"
+        },
+        {
+          "refId": "C",
+          "expr": "cluster_sync_slo_transfer_retries{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "transfer-retries {{projectId}}"
+        },
+        {
+          "refId": "D",
+          "expr": "cluster_sync_slo_transfer_retry_exhausted{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "transfer-retry-exhausted {{projectId}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Lag / Throughput / Duration",
+      "id": 10,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 28
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "cluster_sync_slo_lag_millis{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "lag-millis {{projectId}}"
+        },
+        {
+          "refId": "B",
+          "expr": "cluster_sync_slo_avg_throughput_bytes_per_sec{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "avg-throughput {{projectId}}"
+        },
+        {
+          "refId": "C",
+          "expr": "cluster_sync_slo_last_duration_millis{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "last-duration-millis {{projectId}}"
+        },
+        {
+          "refId": "D",
+          "expr": "cluster_sync_slo_total_transferred_bytes{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "total-transferred-bytes {{projectId}}"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Cluster State",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 36
+      },
+      "id": 11,
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "Member State",
+      "id": 12,
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 0,
+        "y": 37
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "cluster_member_state{namespace=~\"$namespace\",pod=~\"$pod\"}",
+          "legendFormat": "{{pod}}"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Project Member Count",
+      "id": 13,
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 8,
+        "y": 37
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "cluster_project_member_count{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "{{projectId}} {{pod}}"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Project State",
+      "id": 14,
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 16,
+        "y": 37
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "cluster_project_state{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "{{projectId}} {{pod}}"
+        }
+      ]
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": [
+    "match",
+    "cluster-sync",
+    "k8s"
+  ],
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "selected": false,
+          "text": ".*",
+          "value": ".*"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "label_values(up, namespace)",
+        "hide": 0,
+        "includeAll": false,
+        "label": "Namespace",
+        "multi": false,
+        "name": "namespace",
+        "options": [],
+        "query": {
+          "query": "label_values(up, namespace)",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 2,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "label_values(up{namespace=~\"$namespace\"}, pod)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Pod",
+        "multi": false,
+        "name": "pod",
+        "options": [],
+        "query": {
+          "query": "label_values(up{namespace=~\"$namespace\"}, pod)",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 2,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": ".*"
+        },
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "definition": "label_values(cluster_sync_slo_success_count, projectId)",
+        "hide": 0,
+        "includeAll": false,
+        "label": "ProjectId Regex",
+        "multi": false,
+        "name": "projectId",
+        "options": [],
+        "query": {
+          "query": "label_values(cluster_sync_slo_success_count, projectId)",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 2,
+        "regex": ".*",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m",
+      "5m",
+      "15m",
+      "30m",
+      "1h"
+    ],
+    "time_options": [
+      "5m",
+      "15m",
+      "1h",
+      "6h",
+      "12h",
+      "24h",
+      "7d"
+    ]
+  },
+  "timezone": "",
+  "title": "TOLERANT Match Cluster Sync Metrics (K8s)",
+  "uid": "op1_Yl-4kmatchClusterSyncK8s",
+  "version": 1,
+  "weekStart": ""
+}

@@ -1,0 +1,54 @@
+{{- if .Values.global.match.hazelcast.enabled }}
+{{- $joinMode := include "tolerant-match.hazelcastJoinMode" . }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "tolerant-match.fullname" . }}-match-hazelcast-config
+data:
+  hazelcast.yaml: |
+    hazelcast:
+      cluster-name: {{ .Values.global.match.hazelcast.clusterName | quote }}
+      serialization:
+        portable-version: 0
+        compact-serialization:
+          serializers:
+            - serializer: com.tolerantsoftware.match.service.cluster.SyncEventDataSerializer
+            - serializer: com.tolerantsoftware.match.service.cluster.MatchClusterMemberDataSerializer
+            - serializer: com.tolerantsoftware.match.service.cluster.MatchClusterProjectDataSerializer
+      network:
+        port:
+          port: {{ .Values.global.match.hazelcast.port }}
+          auto-increment: false
+        join:
+          auto-detection:
+            enabled: false
+          multicast:
+            enabled: false
+          tcp-ip:
+            enabled: {{ eq $joinMode "tcp" }}
+            {{- if eq $joinMode "tcp" }}
+            member-list:
+            {{- range .Values.global.match.hazelcast.tcpMembers }}
+              - {{ . | quote }}
+            {{- end }}
+            {{- end }}
+          aws:
+            enabled: {{ eq $joinMode "aws" }}
+            {{- if eq $joinMode "aws" }}
+            region: {{ .Values.global.match.hazelcast.aws.region | quote }}
+            {{- if .Values.global.match.hazelcast.aws.securityGroupName }}
+            security-group-name: {{ .Values.global.match.hazelcast.aws.securityGroupName | quote }}
+            {{- end }}
+            {{- if .Values.global.match.hazelcast.aws.tagKey }}
+            tag-key: {{ .Values.global.match.hazelcast.aws.tagKey | quote }}
+            {{- end }}
+            {{- if .Values.global.match.hazelcast.aws.tagValue }}
+            tag-value: {{ .Values.global.match.hazelcast.aws.tagValue | quote }}
+            {{- end }}
+            {{- end }}
+          kubernetes:
+            enabled: {{ eq $joinMode "kubernetes" }}
+            {{- if eq $joinMode "kubernetes" }}
+            service-dns: {{ include "tolerant-match.hazelcastServiceDNS" . | quote }}
+            {{- end }}
+{{- end }}

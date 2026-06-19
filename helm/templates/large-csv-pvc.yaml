@@ -1,0 +1,19 @@
+{{- if and .Values.persistence.largeCsv.enabled (not .Values.persistence.largeCsv.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "tolerant-match.fullname" . }}-match-large-csv
+  {{- if .Values.persistence.keepPVCOnUninstall }}
+  annotations:
+    helm.sh/resource-policy: keep
+  {{- end }}
+spec:
+  accessModes:
+    - {{ .Values.persistence.largeCsv.accessMode }}
+  {{- with .Values.persistence.largeCsv.storageClassName }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.persistence.largeCsv.size }}
+{{- end }}

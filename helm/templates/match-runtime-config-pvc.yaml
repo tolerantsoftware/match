@@ -1,0 +1,9 @@
+{{- if and (eq .Values.config.managementMode "runtime") (not .Values.persistence.runtimeConfig.existingClaim) }}
+{{ include "tolerant-match.renderPvc" (dict
+  "name" (printf "%s-match-runtime-config" (include "tolerant-match.fullname" .))
+  "keepPVCOnUninstall" .Values.persistence.keepPVCOnUninstall
+  "accessMode" .Values.persistence.runtimeConfig.accessMode
+  "storageClassName" .Values.persistence.runtimeConfig.storageClassName
+  "size" .Values.persistence.runtimeConfig.size
+) }}
+{{- end }}

@@ -1,0 +1,218 @@
+suite: ingress
+templates:
+  - templates/ingress.yaml
+tests:
+  - it: renders backend ingress path by default
+    asserts:
+      - isKind:
+          of: Ingress
+      - contains:
+          path: spec.rules[0].http.paths
+          content:
+            path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: RELEASE-NAME-tolerant-match-match
+                port:
+                  number: 8080
+      - notContains:
+          path: spec.rules[0].http.paths
+          content:
+            path: /ui
+
+  - it: renders gui ingress path when gui ingress is enabled
+    set:
+      containers.gui.enabled: true
+      ingress.gui.enabled: true
+    asserts:
+      - contains:
+          path: spec.rules[0].http.paths
+          content:
+            path: /ui
+            pathType: Prefix
+            backend:
+              service:
+                name: RELEASE-NAME-tolerant-match-match
+                port:
+                  number: 8081
+
+  - it: keeps backend root path and adds gui ui path with gui service port
+    set:
+      containers.gui.enabled: true
+      ingress.gui.enabled: true
+    asserts:
+      - contains:
+          path: spec.rules[0].http.paths
+          content:
+            path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: RELEASE-NAME-tolerant-match-match
+                port:
+                  number: 8080
+      - contains:
+          path: spec.rules[0].http.paths
+          content:
+            path: /ui
+            pathType: Prefix
+            backend:
+              service:
+                name: RELEASE-NAME-tolerant-match-match
+                port:
+                  number: 8081
+
+  - it: routes gui ingress path to master service in master mode
+    set:
+      master.enabled: true
+      master.gui.enabled: true
+      ingress.gui.enabled: true
+    asserts:
+      - contains:
+          path: spec.rules[0].http.paths
+          content:
+            path: /ui
+            pathType: Prefix
+            backend:
+              service:
+                name: RELEASE-NAME-tolerant-match-match-master
+                port:
+                  number: 8081
+
+  - it: routes backend ingress path to master service in master mode
+    set:
+      master.enabled: true
+      master.gui.enabled: true
+      ingress.gui.enabled: true
+    asserts:
+      - contains:
+          path: spec.rules[0].http.paths
+          content:
+            path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: RELEASE-NAME-tolerant-match-match-master
+                port:
+                  number: 8080
+
+  - it: renders custom gui ingress path and gui port
+    set:
+      containers.gui.enabled: true
+      containers.gui.port: 8090
+      ingress.gui.enabled: true
+      ingress.gui.paths:
+        - path: /match-gui
+          pathType: Exact
+    asserts:
+      - contains:
+          path: spec.rules[0].http.paths
+          content:
+            path: /match-gui
+            pathType: Exact
+            backend:
+              service:
+                name: RELEASE-NAME-tolerant-match-match
+                port:
+                  number: 8090
+
+  - it: uses explicit backend ingress paths when ingress.backend.paths is set
+    set:
+      ingress.backend.paths:
+        - /api
+        - /admin
+      ingress.backend.pathType: Prefix
+      containers.gui.enabled: true
+      ingress.gui.enabled: true
+    asserts:
+      - contains:
+          path: spec.rules[0].http.paths
+          content:
+            path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: RELEASE-NAME-tolerant-match-match
+                port:
+                  number: 8080
+      - contains:
+          path: spec.rules[0].http.paths
+          content:
+            path: /admin
+            pathType: Prefix
+            backend:
+              service:
+                name: RELEASE-NAME-tolerant-match-match
+                port:
+                  number: 8080
+      - contains:
+          path: spec.rules[0].http.paths
+          content:
+            path: /ui
+            pathType: Prefix
+            backend:
+              service:
+                name: RELEASE-NAME-tolerant-match-match
+                port:
+                  number: 8081
+      - notContains:
+          path: spec.rules[0].http.paths
+          content:
+            path: /
+
+  - it: renders multiple gui ingress paths when configured
+    set:
+      containers.gui.enabled: true
+      ingress.gui.enabled: true
+      ingress.gui.paths:
+        - path: /ui
+          pathType: Prefix
+        - path: /guiconfig
+          pathType: Prefix
+    asserts:
+      - contains:
+          path: spec.rules[0].http.paths
+          content:
+            path: /ui
+            pathType: Prefix
+            backend:
+              service:
+                name: RELEASE-NAME-tolerant-match-match
+                port:
+                  number: 8081
+      - contains:
+          path: spec.rules[0].http.paths
+          content:
+            path: /guiconfig
+            pathType: Prefix
+            backend:
+              service:
+                name: RELEASE-NAME-tolerant-match-match
+                port:
+                  number: 8081
+
+  - it: adds nginx trailing slash redirect annotation for gui path when enabled
+    set:
+      containers.gui.enabled: true
+      ingress.gui.enabled: true
+      ingress.gui.redirectToTrailingSlash: true
+    asserts:
+      - equal:
+          path: metadata.annotations["nginx.ingress.kubernetes.io/configuration-snippet"]
+          value: "if ($request_uri = \"/ui\") {\n  return 301 \"/ui/\";\n}\n"
+
+  - it: uses first configured gui path for trailing slash redirect annotation
+    set:
+      containers.gui.enabled: true
+      ingress.gui.enabled: true
+      ingress.gui.redirectToTrailingSlash: true
+      ingress.gui.paths:
+        - path: /portal
+          pathType: Prefix
+        - path: /ui
+          pathType: Prefix
+    asserts:
+      - equal:
+          path: metadata.annotations["nginx.ingress.kubernetes.io/configuration-snippet"]
+          value: "if ($request_uri = \"/portal\") {\n  return 301 \"/portal/\";\n}\n"

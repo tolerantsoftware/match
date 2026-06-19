@@ -1,0 +1,385 @@
+suite: chart validation
+templates:
+  - templates/validate.yaml
+tests:
+  - it: fails when an unsupported database type is configured
+    set:
+      global.db.type: sqlite
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: global.db.type must be one of rocksdb, postgres, mariadb"
+
+  - it: fails when config management mode is unsupported
+    set:
+      config.managementMode: hybrid
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: config.managementMode must be one of declarative, runtime"
+
+  - it: fails when runtime config mode is combined with config files pvc mode
+    set:
+      config.managementMode: runtime
+      persistence.configFiles.enabled: true
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: persistence.configFiles.enabled cannot be true when config.managementMode=runtime"
+
+  - it: fails when runtime mode with multi replicas uses chart-managed non-rwx runtime config pvc
+    set:
+      config.managementMode: runtime
+      replicaCount: 3
+      persistence.runtimeConfig.existingClaim: ""
+      persistence.runtimeConfig.accessMode: ReadWriteOnce
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: config.managementMode=runtime with replicaCount>1 requires persistence.runtimeConfig.accessMode=ReadWriteMany for chart-managed runtime config PVC (or set persistence.runtimeConfig.existingClaim to a suitable shared claim)"
+
+  - it: allows runtime mode with multi replicas when existing runtime config claim is provided
+    set:
+      global.db.type: postgres
+      config.managementMode: runtime
+      replicaCount: 3
+      persistence.runtimeConfig.existingClaim: match-runtime-config-shared
+      persistence.runtimeConfig.accessMode: ReadWriteOnce
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: fails when master mode is enabled with non-rocksdb backend
+    set:
+      master.enabled: true
+      global.db.type: postgres
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: master.enabled=true currently supports only global.db.type=rocksdb"
+
+  - it: fails when worker gui is enabled in master mode
+    set:
+      master.enabled: true
+      containers.gui.enabled: true
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: containers.gui.enabled must be false when master.enabled=true (use master.gui.enabled instead)"
+
+  - it: fails when master gui sidecar is enabled but backend gui flag is disabled
+    set:
+      master.enabled: true
+      master.gui.enabled: true
+      master.guiEnabled: false
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: master.gui.enabled=true requires master.guiEnabled=true so backend GUI_ENABLED is enabled on master"
+
+  - it: fails when worker gui sidecar uses the backend port
+    set:
+      containers.gui.enabled: true
+      containers.gui.port: 8080
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: containers.gui.port must not be 8080 when the GUI sidecar is enabled because the Match backend uses port 8080 in the same pod"
+
+  - it: fails when master gui sidecar uses the backend port
+    set:
+      master.enabled: true
+      master.gui.enabled: true
+      containers.gui.port: 8080
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: containers.gui.port must not be 8080 when the GUI sidecar is enabled because the Match backend uses port 8080 in the same pod"
+
+  - it: fails when gui ingress is enabled in master mode but master gui is disabled
+    set:
+      master.enabled: true
+      master.gui.enabled: false
+      ingress.gui.enabled: true
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: ingress.gui.enabled=true with master.enabled=true requires master.gui.enabled=true"
+
+  - it: fails when gui ingress is enabled but gui sidecar is disabled
+    set:
+      ingress.gui.enabled: true
+      containers.gui.enabled: false
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: ingress.gui.enabled=true requires containers.gui.enabled=true"
+
+  - it: fails when gui ingress is enabled while ingress is disabled
+    set:
+      ingress.enabled: false
+      ingress.gui.enabled: true
+      containers.gui.enabled: true
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: ingress.gui.enabled=true requires ingress.enabled=true"
+
+  - it: fails when ServiceMonitor is enabled without metrics
+    set:
+      metrics.enabled: false
+      metrics.serviceMonitor.enabled: true
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: metrics.serviceMonitor.enabled=true requires metrics.enabled=true"
+
+  - it: fails when security is enabled without identity provider URL
+    set:
+      security.enabled: true
+      security.oidc.identityProviderUrl: ""
+      security.oidc.realm: tolerant
+      security.oidc.clientId: match
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: security.oidc.identityProviderUrl is required when security.enabled=true"
+
+  - it: fails when security is enabled without realm
+    set:
+      security.enabled: true
+      security.oidc.identityProviderUrl: https://idp.example.com/keycloak
+      security.oidc.realm: ""
+      security.oidc.clientId: match
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: security.oidc.realm is required when security.enabled=true"
+
+  - it: fails when security is enabled without client ID
+    set:
+      security.enabled: true
+      security.oidc.identityProviderUrl: https://idp.example.com/keycloak
+      security.oidc.realm: tolerant
+      security.oidc.clientId: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: security.oidc.clientId is required when security.enabled=true"
+
+  - it: fails when embedded paging db and external host are both set for sql dbs
+    set:
+      global.db.type: postgres
+      global.db.embeddedPagingDatabase.enabled: true
+      global.db.host: my-postgres.example.svc
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: global.db.host cannot be set when global.db.embeddedPagingDatabase.enabled=true for postgres or mariadb"
+
+  - it: fails when embedded paging db and external host are both set for mariadb
+    set:
+      global.db.type: mariadb
+      global.db.embeddedPagingDatabase.enabled: true
+      global.db.host: my-mariadb.example.svc
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: global.db.host cannot be set when global.db.embeddedPagingDatabase.enabled=true for postgres or mariadb"
+
+  - it: fails when RocksDB is configured with more than one replica
+    set:
+      global.db.type: rocksdb
+      replicaCount: 2
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: global.db.type=rocksdb does not support replicaCount > 1 unless global.db.rocksdbCluster.enabled=true"
+
+  - it: fails when hazelcast sync is enabled outside supported db modes
+    set:
+      global.db.type: rocksdb
+      global.match.hazelcast.enabled: true
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: global.match.hazelcast.enabled requires global.db.type=postgres, global.db.type=mariadb, or rocksdb cluster mode"
+
+  - it: fails when rocksdb cluster mode is enabled without hazelcast
+    set:
+      global.db.type: rocksdb
+      global.db.rocksdbCluster.enabled: true
+      global.match.hazelcast.enabled: false
+      replicaCount: 2
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: global.db.rocksdbCluster.enabled=true requires global.match.hazelcast.enabled=true"
+
+  - it: fails when sync state store is unsupported
+    set:
+      global.match.syncState.store: redis
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: global.match.syncState.store must be one of file, hazelcast, jdbc"
+
+  - it: fails when initial load job is enabled without project id
+    set:
+      initialLoad.job.enabled: true
+      initialLoad.job.projectId: ""
+      initialLoad.job.dataEpoch: "1713700000000"
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: initialLoad.job.projectId is required when initialLoad.job.enabled=true"
+
+  - it: fails when initial load job is enabled without data epoch
+    set:
+      initialLoad.job.enabled: true
+      initialLoad.job.projectId: matchProject-1
+      initialLoad.job.dataEpoch: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: initialLoad.job.dataEpoch is required when initialLoad.job.enabled=true"
+
+  - it: fails when initial load job uses non epoch-millis data epoch
+    set:
+      initialLoad.job.enabled: true
+      initialLoad.job.projectId: matchProject-1
+      initialLoad.job.dataEpoch: "2026042101"
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: initialLoad.job.dataEpoch must be 'now' or epoch-millis (13+ digits) when initialLoad.job.enabled=true"
+
+  - it: allows now as initial load job data epoch
+    set:
+      initialLoad.job.enabled: true
+      initialLoad.job.projectId: matchProject-1
+      initialLoad.job.dataEpoch: "now"
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: fails when hazelcast sync-state store is selected without hazelcast
+    set:
+      global.match.syncState.store: hazelcast
+      global.match.hazelcast.enabled: false
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: global.match.syncState.store=hazelcast requires global.match.hazelcast.enabled=true"
+
+  - it: fails when jdbc sync-state store has no jdbc url
+    set:
+      global.match.syncState.store: jdbc
+      global.match.syncState.jdbc.url: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: global.match.syncState.jdbc.url is required when global.match.syncState.store=jdbc"
+
+  - it: fails when environment profile is unsupported
+    set:
+      global.match.environmentProfile: docker
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: global.match.environmentProfile must be one of k8s, aws, on-prem"
+
+  - it: fails when hazelcast is enabled in non-k8s profile without tcp members
+    set:
+      global.db.type: postgres
+      global.match.hazelcast.enabled: true
+      global.match.environmentProfile: aws
+      global.match.hazelcast.tcpMembers: []
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: global.match.hazelcast.tcpMembers must be set for non-k8s Hazelcast discovery"
+
+  - it: fails when hazelcast join mode is invalid
+    set:
+      global.db.type: postgres
+      global.match.hazelcast.enabled: true
+      global.match.hazelcast.joinMode: static
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: global.match.hazelcast.joinMode must be one of kubernetes, tcp, aws (or empty for auto)"
+
+  - it: fails when aws join mode is used outside aws profile
+    set:
+      global.db.type: postgres
+      global.match.hazelcast.enabled: true
+      global.match.environmentProfile: on-prem
+      global.match.hazelcast.joinMode: aws
+      global.match.hazelcast.aws.region: eu-central-1
+      global.match.hazelcast.aws.securityGroupName: sg-match
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: global.match.hazelcast.joinMode=aws requires global.match.environmentProfile=aws"
+
+  - it: fails when aws join mode has no region
+    set:
+      global.db.type: postgres
+      global.match.hazelcast.enabled: true
+      global.match.environmentProfile: aws
+      global.match.hazelcast.joinMode: aws
+      global.match.hazelcast.aws.region: ""
+      global.match.hazelcast.aws.securityGroupName: sg-match
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: global.match.hazelcast.aws.region is required when global.match.hazelcast.joinMode=aws"
+
+  - it: fails when aws join mode has neither security group nor tag selector
+    set:
+      global.db.type: postgres
+      global.match.hazelcast.enabled: true
+      global.match.environmentProfile: aws
+      global.match.hazelcast.joinMode: aws
+      global.match.hazelcast.aws.region: eu-central-1
+      global.match.hazelcast.aws.securityGroupName: ""
+      global.match.hazelcast.aws.tagKey: ""
+      global.match.hazelcast.aws.tagValue: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: for joinMode=aws set hazelcast.aws.securityGroupName or both hazelcast.aws.tagKey and hazelcast.aws.tagValue"
+
+  - it: fails when GUI_BASE_PATH uses reserved backend segment while API_BASE_PATH is root
+    set:
+      containers.gui.basePath: /api
+      containers.gui.apiBasePath: /
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: when API_BASE_PATH=/, GUI_BASE_PATH cannot use a reserved backend route segment (api, admin, gui, guiconfig, info, refresh, stop, health, metrics, prometheus, operations, license, configuration, swagger-ui, swagger, routes, execute)"
+
+  - it: allows non-reserved GUI_BASE_PATH when API_BASE_PATH is root
+    set:
+      containers.gui.basePath: /ui
+      containers.gui.apiBasePath: /
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: still validates legacy gui env fallback values
+    set:
+      containers.gui.basePath: ""
+      containers.gui.apiBasePath: ""
+      containers.gui.env:
+        - name: GUI_BASE_PATH
+          value: /api
+        - name: API_BASE_PATH
+          value: /
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: when API_BASE_PATH=/, GUI_BASE_PATH cannot use a reserved backend route segment (api, admin, gui, guiconfig, info, refresh, stop, health, metrics, prometheus, operations, license, configuration, swagger-ui, swagger, routes, execute)"
+
+  - it: fails when gui base path is empty
+    set:
+      containers.gui.basePath: ""
+      containers.gui.apiBasePath: /
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: containers.gui.basePath (or GUI_BASE_PATH) must not be empty"
+
+  - it: fails when gui base path does not start with slash
+    set:
+      containers.gui.basePath: ui
+      containers.gui.apiBasePath: /
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: containers.gui.basePath (or GUI_BASE_PATH) must start with '/'"
+
+  - it: fails when gui base path is root and api base path is root
+    set:
+      containers.gui.basePath: /
+      containers.gui.apiBasePath: /
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: when API_BASE_PATH=/, GUI_BASE_PATH cannot be '/'"
+
+  - it: fails when ingress gui paths do not include gui base path
+    set:
+      containers.gui.enabled: true
+      containers.gui.basePath: /ui
+      containers.gui.apiBasePath: /
+      ingress.gui.enabled: true
+      ingress.gui.paths:
+        - path: /portal
+          pathType: Prefix
+    asserts:
+      - failedTemplate:
+          errorMessage: "invalid configuration: ingress.gui.paths must include containers.gui.basePath (or GUI_BASE_PATH) when ingress.gui.enabled=true"

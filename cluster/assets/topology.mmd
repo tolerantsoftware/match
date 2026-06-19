@@ -1,0 +1,8 @@
+flowchart LR
+  C[Client Applications] --> LB[Load Balancer]
+  LB -->|Service requests| N1[Match Node 1]
+  LB -->|Service requests| N2[Match Node 2]
+  LB -->|Service requests| N3[Match Node 3]
+  N1 <-->|Cluster protocol / Hazelcast events| N2
+  N2 <-->|Cluster protocol / Hazelcast events| N3
+  N1 <-->|Cluster protocol / Hazelcast events| N3

@@ -1,0 +1,52 @@
+suite: upgrade stop hook
+tests:
+  - it: does not render pre-upgrade stop hook resources by default
+    templates:
+      - templates/upgrade-stop-match-hook.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders pre-upgrade stop hook resources when enabled
+    templates:
+      - templates/upgrade-stop-match-hook.yaml
+    set:
+      upgrade.stopMatchBeforeUpgrade.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 4
+
+  - it: renders hook job with configured timeout and kubectl image
+    template: templates/upgrade-stop-match-hook.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    set:
+      upgrade.stopMatchBeforeUpgrade.enabled: true
+      upgrade.stopMatchBeforeUpgrade.timeoutSeconds: 123
+      upgrade.stopMatchBeforeUpgrade.kubectlImage: bitnami/kubectl:1.31.8
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: bitnami/kubectl:1.31.8
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: "TIMEOUT=123"
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: pre-upgrade
+
+  - it: scales master deployment when it exists
+    template: templates/upgrade-stop-match-hook.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    set:
+      upgrade.stopMatchBeforeUpgrade.enabled: true
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: "get deployment \"\\$\\{MASTER_DEPLOYMENT_NAME\\}\" >/dev/null 2>&1"
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: "scale deployment \"\\$\\{MASTER_DEPLOYMENT_NAME\\}\" --replicas=0"

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: tolerant-match
+description: Helm chart for deploying the TOLERANT Match backend
+type: application
+version: 1.0.0
+appVersion: "12.1"

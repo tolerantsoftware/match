@@ -1,0 +1,73 @@
+suite: match service
+templates:
+  - templates/match-service.yaml
+tests:
+  - it: renders backend service port by default
+    asserts:
+      - isKind:
+          of: Service
+      - equal:
+          path: spec.ports[0].name
+          value: http
+      - equal:
+          path: spec.ports[0].port
+          value: 8080
+      - hasDocuments:
+          count: 1
+      - isNull:
+          path: spec.ports[1]
+
+  - it: renders gui service port when gui sidecar is enabled
+    set:
+      containers.gui.enabled: true
+    asserts:
+      - contains:
+          path: spec.ports
+          content:
+            name: gui-http
+            port: 8081
+            targetPort: 8081
+            protocol: TCP
+
+  - it: renders gui service port with custom gui port
+    set:
+      containers.gui.enabled: true
+      containers.gui.port: 8090
+    asserts:
+      - contains:
+          path: spec.ports
+          content:
+            name: gui-http
+            port: 8090
+            targetPort: 8090
+            protocol: TCP
+
+  - it: does not expose gui port on worker service in master mode
+    set:
+      master.enabled: true
+      containers.gui.enabled: false
+    asserts:
+      - notContains:
+          path: spec.ports
+          content:
+            name: gui-http
+
+  - it: renders prometheus annotations when metrics are enabled
+    set:
+      metrics.enabled: true
+      metrics.path: /prometheus
+      metrics.port: "8080"
+      metrics.scheme: http
+    asserts:
+      - equal:
+          path: metadata.annotations["prometheus.io/scrape"]
+          value: "true"
+      - equal:
+          path: metadata.annotations["prometheus.io/path"]
+          value: /prometheus
+      - equal:
+          path: metadata.annotations["prometheus.io/port"]
+          value: "8080"
+      - equal:
+          path: metadata.annotations["prometheus.io/scheme"]
+          value: http

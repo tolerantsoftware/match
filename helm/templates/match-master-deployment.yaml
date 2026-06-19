@@ -1,0 +1,178 @@
+{{- if .Values.master.enabled }}
+{{- $dbType := include "tolerant-match.dbType" . -}}
+{{- $isPostgres := eq $dbType "postgres" -}}
+{{- $isRocksdb := eq $dbType "rocksdb" -}}
+{{- $isSql := or $isPostgres (eq $dbType "mariadb") -}}
+{{- $runtimeConfigMode := eq .Values.config.managementMode "runtime" -}}
+{{- $runtimeConfigSeed := and $runtimeConfigMode .Values.persistence.runtimeConfig.seedFromConfigMaps.enabled -}}
+{{- $declarativeConfigFilesMode := and (not $runtimeConfigMode) .Values.persistence.configFiles.enabled -}}
+{{- $masterUpdateStrategy := "Recreate" -}}
+{{- with .Values.master.updateStrategy }}
+{{- $masterUpdateStrategy = (.type | default "Recreate") -}}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tolerant-match.fullname" . }}-match-master
+  labels:
+    {{- include "tolerant-match.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: match-master
+spec:
+  replicas: 1
+  strategy:
+    type: {{ $masterUpdateStrategy | quote }}
+    {{- if eq $masterUpdateStrategy "Recreate" }}
+    rollingUpdate: null
+    {{- end }}
+  selector:
+    matchLabels:
+      {{- include "tolerant-match.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: match-master
+  template:
+    metadata:
+      labels:
+        {{- include "tolerant-match.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: match-master
+    spec:
+      serviceAccountName: {{ include "tolerant-match.serviceAccountName" . }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if or $isSql $runtimeConfigSeed }}
+      initContainers:
+        {{- if $isSql }}
+        - name: wait-for-database
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              until nc -z {{ include "tolerant-match.dbHost" . }} {{ include "tolerant-match.dbPort" . }}; do
+                echo "Waiting For Database ({{ include "tolerant-match.dbHost" . }}:{{ include "tolerant-match.dbPort" . }})...";
+                sleep 3;
+              done;
+              echo "Database is ready!"
+        {{- end }}
+        {{- if $runtimeConfigSeed }}
+        - name: seed-runtime-config
+          image: {{ .Values.persistence.runtimeConfig.seedFromConfigMaps.image | quote }}
+          command:
+            - sh
+            - -ec
+            - |
+              mkdir -p /runtime-config
+              for src in /seed-config/*; do
+                [ -f "${src}" ] || continue
+                f="$(basename "${src}")"
+                if [ ! -f "/runtime-config/${f}" ]; then
+                  cp "${src}" "/runtime-config/${f}"
+                fi
+              done
+          volumeMounts:
+            - name: {{ if $runtimeConfigMode }}match-runtime-config-volume{{ else }}match-config-volume{{ end }}
+              mountPath: /runtime-config
+            - name: match-runtime-config-seed
+              mountPath: /seed-config
+              readOnly: true
+        {{- end }}
+      {{- end }}
+      containers:
+        - name: match
+          image: {{ .Values.containers.match.image | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy | default "IfNotPresent" }}
+          {{- with .Values.containers.match.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.containers.match.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.containers.match.startupProbe }}
+          startupProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          env:
+            {{- include "tolerant-match.renderMatchEnv" (dict "root" . "guiEnabled" (.Values.master.guiEnabled | toString)) | nindent 12 }}
+          ports:
+            - containerPort: 8080
+              name: http
+            {{- if .Values.global.match.hazelcast.enabled }}
+            - containerPort: {{ .Values.global.match.clusterSyncServicePort }}
+              name: cluster-sync
+            - containerPort: {{ .Values.global.match.hazelcast.port }}
+              name: hazelcast
+            {{- end }}
+          volumeMounts:
+            - name: {{ if $runtimeConfigMode }}match-runtime-config-volume{{ else if $declarativeConfigFilesMode }}match-config-files{{ else }}match-config-volume{{ end }}
+              mountPath: /opt/tolerant/config
+            {{- if and (or $runtimeConfigMode $declarativeConfigFilesMode) .Values.global.match.hazelcast.enabled }}
+            - name: match-hazelcast-config
+              mountPath: /opt/tolerant/config/hazelcast.yaml
+              subPath: hazelcast.yaml
+            {{- end }}
+            {{- if and (or $runtimeConfigMode $declarativeConfigFilesMode) .Values.global.match.license }}
+            - name: match-license
+              mountPath: /opt/tolerant/config/match.lic
+              subPath: match.lic
+            {{- end }}
+            {{- if $isRocksdb }}
+            - name: match-master-data
+              mountPath: /opt/tolerant/data
+            {{- end }}
+            {{- if .Values.persistence.largeCsv.enabled }}
+            - name: match-large-csv
+              mountPath: {{ .Values.persistence.largeCsv.mountPath }}
+            {{- end }}
+        {{- if .Values.master.gui.enabled }}
+{{ include "tolerant-match.renderGuiContainer" . | nindent 8 }}
+        {{- end }}
+      volumes:
+        {{- if $runtimeConfigMode }}
+        - name: match-runtime-config-volume
+          persistentVolumeClaim:
+            claimName: {{ default (printf "%s-match-runtime-config" (include "tolerant-match.fullname" .)) .Values.persistence.runtimeConfig.existingClaim }}
+        {{- if $runtimeConfigSeed }}
+        - name: match-runtime-config-seed
+          projected:
+            sources:
+              - configMap:
+                  name: {{ include "tolerant-match.matchConfigMapName" . }}
+              - configMap:
+                  name: {{ include "tolerant-match.fullname" . }}-match-normalizer
+              - configMap:
+                  name: {{ include "tolerant-match.fullname" . }}-match-synonyms
+        {{- end }}
+        {{- else if not $declarativeConfigFilesMode }}
+        - name: match-config-volume
+          projected:
+            sources:
+              {{- include "tolerant-match.renderConfigProjectedSources" . | nindent 14 }}
+        {{- end }}
+        {{- if and (or $runtimeConfigMode $declarativeConfigFilesMode) .Values.global.match.hazelcast.enabled }}
+        - name: match-hazelcast-config
+          configMap:
+            name: {{ include "tolerant-match.fullname" . }}-match-hazelcast-config
+        {{- end }}
+        {{- if and (or $runtimeConfigMode $declarativeConfigFilesMode) .Values.global.match.license }}
+        - name: match-license
+          secret:
+            secretName: {{ include "tolerant-match.fullname" . }}-match-license
+        {{- end }}
+        {{- if $declarativeConfigFilesMode }}
+        - name: match-config-files
+          persistentVolumeClaim:
+            claimName: {{ default (printf "%s-match-config-files" (include "tolerant-match.fullname" .)) .Values.persistence.configFiles.existingClaim }}
+        {{- end }}
+        {{- if $isRocksdb }}
+        - name: match-master-data
+          persistentVolumeClaim:
+            claimName: {{ default (printf "%s-match-master-data" (include "tolerant-match.fullname" .)) .Values.master.persistence.existingClaim }}
+        {{- end }}
+        {{- if .Values.persistence.largeCsv.enabled }}
+        - name: match-large-csv
+          persistentVolumeClaim:
+            claimName: {{ default (printf "%s-match-large-csv" (include "tolerant-match.fullname" .)) .Values.persistence.largeCsv.existingClaim }}
+        {{- end }}
+{{- end }}

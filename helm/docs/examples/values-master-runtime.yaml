@@ -1,0 +1,42 @@
+global:
+  db:
+    type: rocksdb
+    rocksdbCluster:
+      enabled: true
+  match:
+    hazelcast:
+      enabled: true
+
+master:
+  enabled: true
+  guiEnabled: true
+  gui:
+    enabled: true
+  persistence:
+    accessMode: ReadWriteOnce
+    size: 20Gi
+    storageClassName: ""
+
+replicaCount: 3
+
+config:
+  managementMode: runtime
+
+persistence:
+  runtimeConfig:
+    accessMode: ReadWriteMany
+    size: 1Gi
+    storageClassName: ""
+  data:
+    # worker data defaults to ephemeral in master mode; keep this explicit for readability
+    ephemeral:
+      enabled: true
+
+containers:
+  gui:
+    enabled: false
+
+ingress:
+  enabled: true
+  gui:
+    enabled: true

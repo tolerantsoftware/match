@@ -1,0 +1,41 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "tolerant-match.fullname" . }}-match-config-postgres
+data:
+  matchserviceconfig.xml: |
+{{ .Files.Get "files/pagingdb/matchserviceconfig.xml" | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "tolerant-match.fullname" . }}-match-config-mariadb
+data:
+  matchserviceconfig.xml: |
+{{ .Files.Get "files/pagingdb/matchserviceconfig.xml" | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "tolerant-match.fullname" . }}-match-config-rocksdb
+data:
+  matchserviceconfig.xml: |
+{{ .Files.Get "files/rocksdb/matchserviceconfig.xml" | indent 4 }}
+{{- if not .Values.persistence.configFiles.enabled }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "tolerant-match.fullname" . }}-match-normalizer
+data:
+  normalizer.ini: |
+{{ .Files.Get "files/normalizer.ini" | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "tolerant-match.fullname" . }}-match-synonyms
+data:
+  synonymsDemo.ini: |
+{{ .Files.Get "files/synonymsDemo.ini" | indent 4 }}
+{{- end }}

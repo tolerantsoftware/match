@@ -1,0 +1,71 @@
+{{- if .Values.ingress.enabled }}
+{{- $guiPaths := .Values.ingress.gui.paths | default (list) -}}
+{{- $backendServiceName := printf "%s-%s" (include "tolerant-match.fullname" .) (ternary "match-master" "match" .Values.master.enabled) -}}
+{{- $guiRedirectPath := dict "value" "/ui" -}}
+{{- if gt (len $guiPaths) 0 }}
+  {{- $_ := set $guiRedirectPath "value" ((index $guiPaths 0).path | toString) -}}
+{{- end }}
+{{- $normalizedGuiRedirectPath := trimSuffix "/" (get $guiRedirectPath "value") -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "tolerant-match.fullname" . }}-match
+  {{- if or (gt (len .Values.ingress.annotations) 0) (and .Values.ingress.gui.enabled .Values.ingress.gui.redirectToTrailingSlash (ne $normalizedGuiRedirectPath "") (ne $normalizedGuiRedirectPath "/")) }}
+  annotations:
+    {{- with .Values.ingress.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    {{- if and .Values.ingress.gui.enabled .Values.ingress.gui.redirectToTrailingSlash (ne $normalizedGuiRedirectPath "") (ne $normalizedGuiRedirectPath "/") }}
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      if ($request_uri = {{ $normalizedGuiRedirectPath | quote }}) {
+        return 301 {{ printf "%s/" $normalizedGuiRedirectPath | quote }};
+      }
+    {{- end }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  rules:
+    {{- range .Values.ingress.hosts }}
+    - host: {{ .host | quote }}
+      http:
+        paths:
+          {{- if gt (len $.Values.ingress.backend.paths) 0 }}
+          {{- range $.Values.ingress.backend.paths }}
+          - path: {{ . }}
+            pathType: {{ $.Values.ingress.backend.pathType }}
+            backend:
+              service:
+                name: {{ $backendServiceName }}
+                port:
+                  number: 8080
+          {{- end }}
+          {{- else }}
+          {{- range .paths }}
+          - path: {{ .path }}
+            pathType: {{ .pathType }}
+            backend:
+              service:
+                name: {{ $backendServiceName }}
+                port:
+                  number: 8080
+          {{- end }}
+          {{- end }}
+          {{- if $.Values.ingress.gui.enabled }}
+          {{- range $guiPath := $guiPaths }}
+          - path: {{ $guiPath.path }}
+            pathType: {{ $guiPath.pathType }}
+            backend:
+              service:
+                name: {{ include "tolerant-match.fullname" $ }}-{{ if $.Values.master.enabled }}match-master{{ else }}match{{ end }}
+                port:
+                  number: {{ int $.Values.containers.gui.port }}
+          {{- end }}
+          {{- end }}
+    {{- end }}
+  {{- with .Values.ingress.tls }}
+  tls:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+{{- end }}

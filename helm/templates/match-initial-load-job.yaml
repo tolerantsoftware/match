@@ -1,0 +1,82 @@
+{{- if .Values.initialLoad.job.enabled }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "tolerant-match.fullname" . }}-initial-load
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "tolerant-match.fullname" . }}-initial-load
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create", "get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "tolerant-match.fullname" . }}-initial-load
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "tolerant-match.fullname" . }}-initial-load
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "tolerant-match.fullname" . }}-initial-load
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "tolerant-match.fullname" . }}-initial-load
+spec:
+  ttlSecondsAfterFinished: 300
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        {{- include "tolerant-match.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: initial-load
+    spec:
+      restartPolicy: Never
+      serviceAccountName: {{ include "tolerant-match.fullname" . }}-initial-load
+      containers:
+        - name: initial-load
+          image: {{ .Values.initialLoad.job.kubectlImage | quote }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              NS="{{ .Release.Namespace }}"
+              MASTER_ENABLED={{ .Values.master.enabled | quote }}
+              POD="{{ include "tolerant-match.fullname" . }}-match-0"
+              PROJECT_ID="{{ .Values.initialLoad.job.projectId }}"
+              DATA_EPOCH_INPUT="{{ .Values.initialLoad.job.dataEpoch }}"
+              TIMEOUT={{ int .Values.initialLoad.job.timeoutSeconds }}
+              MASTER_SELECTOR="app.kubernetes.io/name={{ include "tolerant-match.name" . }},app.kubernetes.io/instance={{ .Release.Name }},app.kubernetes.io/component=match-master"
+
+              if [ "${DATA_EPOCH_INPUT}" = "now" ]; then
+                DATA_EPOCH="$(( $(date +%s) * 1000 ))"
+              else
+                DATA_EPOCH="${DATA_EPOCH_INPUT}"
+              fi
+
+              if [ "${MASTER_ENABLED}" = "true" ]; then
+                kubectl -n "${NS}" wait --for=condition=Ready pod -l "${MASTER_SELECTOR}" --timeout="${TIMEOUT}s"
+                POD="$(kubectl -n "${NS}" get pods -l "${MASTER_SELECTOR}" -o jsonpath='{.items[0].metadata.name}')"
+              else
+                kubectl -n "${NS}" wait --for=condition=Ready "pod/${POD}" --timeout="${TIMEOUT}s"
+              fi
+
+              kubectl -n "${NS}" exec "${POD}" -- sh -ec '
+                service.sh backend --endpoint "operations" --function "stop.project" --parameter "projectId='"${PROJECT_ID}"'"
+                init_rc=0
+                matchInitialLoad.sh config/matchserviceconfig.xml "'"${PROJECT_ID}"'" --data-epoch "'"${DATA_EPOCH}"'" || init_rc=$?
+                service.sh backend --endpoint "operations" --function "start.project" --parameter "projectId='"${PROJECT_ID}"'"
+                exit "${init_rc}"
+              '
+{{- end }}

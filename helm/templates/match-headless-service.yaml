@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "tolerant-match.fullname" . }}-match-headless
+spec:
+  clusterIP: None
+  ports:
+    - port: 8080
+      targetPort: 8080
+      protocol: TCP
+      name: http
+    {{- if .Values.global.match.hazelcast.enabled }}
+    - port: {{ .Values.global.match.clusterSyncServicePort }}
+      targetPort: cluster-sync
+      protocol: TCP
+      name: cluster-sync
+    - port: {{ .Values.global.match.hazelcast.port }}
+      targetPort: hazelcast
+      protocol: TCP
+      name: hazelcast
+    {{- end }}
+  selector:
+    {{- include "tolerant-match.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: match

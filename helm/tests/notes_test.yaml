@@ -1,0 +1,24 @@
+suite: install notes
+templates:
+  - templates/NOTES.txt
+tests:
+  - it: renders backend access and deployment summary
+    asserts:
+      - matchRegex:
+          path: raw
+          pattern: "port-forward svc/RELEASE-NAME-tolerant-match-match 18080:8080"
+      - matchRegex:
+          path: raw
+          pattern: "Database type: rocksdb"
+      - matchRegex:
+          path: raw
+          pattern: "Config mode: declarative"
+
+  - it: renders master gui access with gui default port
+    set:
+      master.enabled: true
+      master.gui.enabled: true
+    asserts:
+      - matchRegex:
+          path: raw
+          pattern: "port-forward svc/RELEASE-NAME-tolerant-match-match-master 18081:8081"

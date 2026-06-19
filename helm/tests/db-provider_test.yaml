@@ -1,0 +1,108 @@
+suite: database provider
+tests:
+  - it: renders embedded postgres resources when embedded paging database is enabled
+    templates:
+      - templates/pagingdb-deployment.yaml
+      - templates/pagingdb-service.yaml
+      - templates/pagingdb-pvc.yaml
+      - templates/pagingdb-secret.yaml
+    set:
+      global.db.type: postgres
+      global.db.embeddedPagingDatabase.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: renders embedded mariadb resources when embedded paging database is enabled
+    templates:
+      - templates/pagingdb-deployment.yaml
+      - templates/pagingdb-service.yaml
+      - templates/pagingdb-pvc.yaml
+      - templates/pagingdb-secret.yaml
+    set:
+      global.db.type: mariadb
+      global.db.embeddedPagingDatabase.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: does not render embedded postgres workload resources when embedded paging database is disabled
+    templates:
+      - templates/pagingdb-deployment.yaml
+      - templates/pagingdb-service.yaml
+      - templates/pagingdb-pvc.yaml
+    set:
+      global.db.type: postgres
+      global.db.embeddedPagingDatabase.enabled: false
+      global.db.host: my-postgres.example.svc
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: does not render embedded mariadb workload resources when embedded paging database is disabled
+    templates:
+      - templates/pagingdb-deployment.yaml
+      - templates/pagingdb-service.yaml
+      - templates/pagingdb-pvc.yaml
+    set:
+      global.db.type: mariadb
+      global.db.embeddedPagingDatabase.enabled: false
+      global.db.host: my-mariadb.example.svc
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: does not create db secret when using an existing password secret
+    templates:
+      - templates/pagingdb-secret.yaml
+    set:
+      global.db.passwordSecretName: external-db-secret
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: uses postgres port on embedded pagingdb service
+    template: templates/pagingdb-service.yaml
+    set:
+      global.db.type: postgres
+      global.db.embeddedPagingDatabase.enabled: true
+    asserts:
+      - equal:
+          path: spec.ports[0].port
+          value: 5432
+      - equal:
+          path: spec.ports[0].targetPort
+          value: 5432
+
+  - it: uses mariadb port on embedded pagingdb service
+    template: templates/pagingdb-service.yaml
+    set:
+      global.db.type: mariadb
+      global.db.embeddedPagingDatabase.enabled: true
+    asserts:
+      - equal:
+          path: spec.ports[0].port
+          value: 3306
+      - equal:
+          path: spec.ports[0].targetPort
+          value: 3306
+
+  - it: uses postgres container port on embedded pagingdb deployment
+    template: templates/pagingdb-deployment.yaml
+    set:
+      global.db.type: postgres
+      global.db.embeddedPagingDatabase.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].containerPort
+          value: 5432
+
+  - it: uses mariadb container port on embedded pagingdb deployment
+    template: templates/pagingdb-deployment.yaml
+    set:
+      global.db.type: mariadb
+      global.db.embeddedPagingDatabase.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].containerPort
+          value: 3306

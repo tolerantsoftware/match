@@ -1,0 +1,17 @@
+global:
+  db:
+    type: rocksdb
+
+containers:
+  gui:
+    enabled: true
+    basePath: /ui
+    apiBasePath: /
+
+ingress:
+  enabled: true
+  gui:
+    enabled: true
+    paths:
+      - path: /ui
+        pathType: Prefix

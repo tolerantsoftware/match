@@ -1,0 +1,27 @@
+global:
+  db:
+    type: rocksdb
+    rocksdbCluster:
+      enabled: true
+    # To use Postgres instead of RocksDB cluster, switch to:
+    # type: postgres
+    # and remove/disable rocksdbCluster.enabled
+  match:
+    hazelcast:
+      enabled: true
+
+replicaCount: 2
+
+containers:
+  gui:
+    enabled: true
+    basePath: /ui
+    apiBasePath: /
+
+ingress:
+  enabled: true
+  gui:
+    enabled: true
+    paths:
+      - path: /ui
+        pathType: Prefix

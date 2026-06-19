@@ -1,0 +1,30 @@
+{{- $dbType := include "tolerant-match.dbType" . -}}
+{{- $isPostgres := eq $dbType "postgres" -}}
+{{- $isMariadb := eq $dbType "mariadb" -}}
+{{- if and (or $isPostgres $isMariadb) .Values.global.db.embeddedPagingDatabase.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "tolerant-match.fullname" . }}-{{ $dbType }}-data
+  {{- if or .Values.persistence.keepPVCOnUninstall (and $isPostgres .Values.containers.postgres.persistence.annotations) (and $isMariadb .Values.containers.mariadb.persistence.annotations) }}
+  annotations:
+    {{- if .Values.persistence.keepPVCOnUninstall }}
+    helm.sh/resource-policy: keep
+    {{- end }}
+    {{- if $isPostgres }}
+    {{- with .Values.containers.postgres.persistence.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    {{- else }}
+    {{- with .Values.containers.mariadb.persistence.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    {{- end }}
+  {{- end }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ ternary (.Values.containers.mariadb.persistence.size | default "10Gi") (.Values.containers.postgres.persistence.size | default "10Gi") $isMariadb }}
+{{- end }}

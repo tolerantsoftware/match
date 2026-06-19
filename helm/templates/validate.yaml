@@ -1,0 +1,7 @@
+{{- include "tolerant-match.validate.core" . -}}
+{{- include "tolerant-match.validate.runtimeConfig" . -}}
+{{- include "tolerant-match.validate.guiIngressSecurityMetrics" . -}}
+{{- include "tolerant-match.validate.databaseCluster" . -}}
+{{- include "tolerant-match.validate.initialLoadSyncState" . -}}
+{{- include "tolerant-match.validate.hazelcast" . -}}
+{{- include "tolerant-match.validate.guiBasePath" . -}}

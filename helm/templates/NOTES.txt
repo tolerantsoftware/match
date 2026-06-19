@@ -1,0 +1,35 @@
+TOLERANT Match has been deployed.
+
+Backend access:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "tolerant-match.fullname" . }}-match 18080:8080
+
+Then open:
+  http://127.0.0.1:18080/health/readiness
+
+{{- $masterMode := .Values.master.enabled }}
+{{- $guiEnabled := or (and $masterMode .Values.master.gui.enabled) (and (not $masterMode) .Values.containers.gui.enabled) }}
+{{- if $guiEnabled }}
+
+GUI access:
+  {{- if $masterMode }}
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "tolerant-match.fullname" . }}-match-master 18081:{{ int .Values.containers.gui.port }}
+  {{- else }}
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "tolerant-match.fullname" . }}-match 18081:{{ int .Values.containers.gui.port }}
+  {{- end }}
+
+Then open:
+  http://127.0.0.1:18081{{ .Values.containers.gui.basePath }}
+{{- end }}
+
+Deployment summary:
+  Database type: {{ include "tolerant-match.dbType" . }}
+  Config mode: {{ .Values.config.managementMode }}
+  Config mount path: /opt/tolerant/config
+  {{- if eq (include "tolerant-match.dbType" .) "rocksdb" }}
+  Data mount path: /opt/tolerant/data
+  {{- end }}
+
+Operational playbooks:
+  helm/docs/playbook-smoke-test.md
+  helm/docs/playbook-runtime-config.md
+  helm/docs/playbook-initial-load.md

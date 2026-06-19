@@ -1,0 +1,87 @@
+suite: initial load job
+tests:
+  - it: does not render initial load job resources by default
+    templates:
+      - templates/match-initial-load-job.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders initial load job resources when enabled
+    templates:
+      - templates/match-initial-load-job.yaml
+    set:
+      initialLoad.job.enabled: true
+      initialLoad.job.dataEpoch: "1713700000000"
+    asserts:
+      - hasDocuments:
+          count: 4
+
+  - it: renders job command with configured project and timeout
+    template: templates/match-initial-load-job.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    set:
+      initialLoad.job.enabled: true
+      initialLoad.job.projectId: custom-project
+      initialLoad.job.dataEpoch: "1713701234567"
+      initialLoad.job.timeoutSeconds: 321
+      initialLoad.job.kubectlImage: bitnami/kubectl:1.31.8
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: bitnami/kubectl:1.31.8
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: "PROJECT_ID=\"custom-project\""
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: "DATA_EPOCH_INPUT=\"1713701234567\""
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: "TIMEOUT=321"
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: "POD=\"RELEASE-NAME-tolerant-match-match-0\""
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: "matchInitialLoad\\.sh .* --data-epoch"
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-tolerant-match-initial-load
+
+  - it: resolves data epoch from now keyword
+    template: templates/match-initial-load-job.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    set:
+      initialLoad.job.enabled: true
+      initialLoad.job.projectId: custom-project
+      initialLoad.job.dataEpoch: now
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: "DATA_EPOCH_INPUT=\"now\""
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: "if \\[ \"\\$\\{DATA_EPOCH_INPUT\\}\" = \"now\" \\]"
+
+  - it: targets master pod when master mode is enabled
+    template: templates/match-initial-load-job.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    set:
+      initialLoad.job.enabled: true
+      initialLoad.job.projectId: custom-project
+      initialLoad.job.dataEpoch: "1713701234567"
+      master.enabled: true
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: "MASTER_ENABLED=\"true\""
+      - matchRegex:
+          path: spec.template.spec.containers[0].command[2]
+          pattern: "component=match-master"

@@ -1,0 +1,128 @@
+suite: hazelcast wiring
+tests:
+  - it: adds hazelcast env and port to match StatefulSet when enabled
+    templates:
+      - templates/match-worker-deployment.yaml
+    set:
+      global.db.type: postgres
+      global.match.hazelcast.enabled: true
+    asserts:
+      - isKind:
+          of: StatefulSet
+      - contains:
+          path: spec.template.spec.containers[0].ports
+          content:
+            name: hazelcast
+            containerPort: 5701
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HAZELCAST_PORT
+            value: "5701"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HAZELCAST_CLUSTER_NAME
+            value: match-cluster
+
+  - it: exposes hazelcast port on headless service when enabled
+    templates:
+      - templates/match-headless-service.yaml
+    set:
+      global.db.type: postgres
+      global.match.hazelcast.enabled: true
+    asserts:
+      - contains:
+          path: spec.ports
+          content:
+            name: cluster-sync
+            port: 10100
+            protocol: TCP
+            targetPort: cluster-sync
+      - contains:
+          path: spec.ports
+          content:
+            name: hazelcast
+            port: 5701
+            protocol: TCP
+            targetPort: hazelcast
+
+  - it: renders dedicated hazelcast.yaml ConfigMap when enabled
+    templates:
+      - templates/match-hazelcast-configmap.yaml
+    set:
+      global.db.type: postgres
+      global.match.hazelcast.enabled: true
+    asserts:
+      - isKind:
+          of: ConfigMap
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-tolerant-match-match-hazelcast-config
+      - matchRegex:
+          path: data["hazelcast.yaml"]
+          pattern: "service-dns:\\s+\"RELEASE-NAME-tolerant-match-match-headless\""
+      - matchRegex:
+          path: data["hazelcast.yaml"]
+          pattern: "serializer:\\s+com\\.tolerantsoftware\\.match\\.service\\.cluster\\.SyncEventDataSerializer"
+      - matchRegex:
+          path: data["hazelcast.yaml"]
+          pattern: "serializer:\\s+com\\.tolerantsoftware\\.match\\.service\\.cluster\\.MatchClusterMemberDataSerializer"
+      - matchRegex:
+          path: data["hazelcast.yaml"]
+          pattern: "serializer:\\s+com\\.tolerantsoftware\\.match\\.service\\.cluster\\.MatchClusterProjectDataSerializer"
+
+  - it: supports overriding hazelcast kubernetes service DNS in hazelcast.yaml
+    templates:
+      - templates/match-hazelcast-configmap.yaml
+    set:
+      global.db.type: postgres
+      global.match.hazelcast.enabled: true
+      global.match.hazelcast.kubernetesServiceDNS: custom-hz-headless.prod.svc.cluster.local
+    asserts:
+      - matchRegex:
+          path: data["hazelcast.yaml"]
+          pattern: "service-dns:\\s+\"custom-hz-headless.prod.svc.cluster.local\""
+
+  - it: renders tcp-ip hazelcast join for non-k8s profile
+    templates:
+      - templates/match-hazelcast-configmap.yaml
+    set:
+      global.db.type: postgres
+      global.match.hazelcast.enabled: true
+      global.match.environmentProfile: aws
+      global.match.hazelcast.tcpMembers:
+        - node-a.internal
+        - node-b.internal
+    asserts:
+      - matchRegex:
+          path: data["hazelcast.yaml"]
+          pattern: "(?s)tcp-ip:.*enabled:\\s+true"
+      - matchRegex:
+          path: data["hazelcast.yaml"]
+          pattern: "(?s)member-list:.*\"node-a\\.internal\".*\"node-b\\.internal\""
+      - matchRegex:
+          path: data["hazelcast.yaml"]
+          pattern: "(?s)kubernetes:.*enabled:\\s+false"
+
+  - it: renders aws hazelcast join when joinMode is aws
+    templates:
+      - templates/match-hazelcast-configmap.yaml
+    set:
+      global.db.type: postgres
+      global.match.hazelcast.enabled: true
+      global.match.environmentProfile: aws
+      global.match.hazelcast.joinMode: aws
+      global.match.hazelcast.aws.region: eu-central-1
+      global.match.hazelcast.aws.tagKey: Name
+      global.match.hazelcast.aws.tagValue: match-node
+    asserts:
+      - matchRegex:
+          path: data["hazelcast.yaml"]
+          pattern: "(?s)aws:.*enabled:\\s+true.*region:\\s+\"eu-central-1\".*tag-key:\\s+\"Name\".*tag-value:\\s+\"match-node\""
+      - matchRegex:
+          path: data["hazelcast.yaml"]
+          pattern: "(?s)tcp-ip:.*enabled:\\s+false"
+      - matchRegex:
+          path: data["hazelcast.yaml"]
+          pattern: "(?s)kubernetes:.*enabled:\\s+false"

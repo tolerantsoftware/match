@@ -1,0 +1,50 @@
+suite: match config
+templates:
+  - templates/match-configmap.yaml
+tests:
+  - it: renders Postgres config with table prefix placeholder
+    set:
+      global.db.type: postgres
+    template: templates/match-configmap.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-tolerant-match-match-config-postgres
+    asserts:
+      - matchRegex:
+          path: data["matchserviceconfig.xml"]
+          pattern: 'tablePrefix="\$\{MATCH_DB_PREFIX\}_"'
+
+  - it: renders MariaDB config with table prefix placeholder
+    set:
+      global.db.type: mariadb
+    template: templates/match-configmap.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-tolerant-match-match-config-mariadb
+    asserts:
+      - matchRegex:
+          path: data["matchserviceconfig.xml"]
+          pattern: 'tablePrefix="\$\{MATCH_DB_PREFIX\}_"'
+
+  - it: renders RocksDB config in rocksdb mode
+    set:
+      global.db.type: rocksdb
+    template: templates/match-configmap.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-tolerant-match-match-config-rocksdb
+    asserts:
+      - matchRegex:
+          path: data["matchserviceconfig.xml"]
+          pattern: 'type="\$\{MATCH_DB_TYPE\}"'
+      - matchRegex:
+          path: data["matchserviceconfig.xml"]
+          pattern: 'clusterNodeName="\$\{POD_NAME:=''''\}"'
+
+  - it: omits normalizer and synonyms ConfigMaps when config files PVC mode is enabled
+    set:
+      persistence.configFiles.enabled: true
+    template: templates/match-configmap.yaml
+    asserts:
+      - hasDocuments:
+          count: 3

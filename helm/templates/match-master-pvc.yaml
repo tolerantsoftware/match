@@ -1,0 +1,9 @@
+{{- if and .Values.master.enabled (eq (include "tolerant-match.dbType" .) "rocksdb") (not .Values.master.persistence.existingClaim) }}
+{{ include "tolerant-match.renderPvc" (dict
+  "name" (printf "%s-match-master-data" (include "tolerant-match.fullname" .))
+  "keepPVCOnUninstall" .Values.persistence.keepPVCOnUninstall
+  "accessMode" .Values.master.persistence.accessMode
+  "storageClassName" .Values.master.persistence.storageClassName
+  "size" .Values.master.persistence.size
+) }}
+{{- end }}

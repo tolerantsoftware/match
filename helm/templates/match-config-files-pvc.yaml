@@ -1,0 +1,9 @@
+{{- if and .Values.persistence.configFiles.enabled (not .Values.persistence.configFiles.existingClaim) }}
+{{ include "tolerant-match.renderPvc" (dict
+  "name" (printf "%s-match-config-files" (include "tolerant-match.fullname" .))
+  "keepPVCOnUninstall" .Values.persistence.keepPVCOnUninstall
+  "accessMode" .Values.persistence.configFiles.accessMode
+  "storageClassName" .Values.persistence.configFiles.storageClassName
+  "size" .Values.persistence.configFiles.size
+) }}
+{{- end }}

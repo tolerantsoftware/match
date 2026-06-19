@@ -1,0 +1,123 @@
+suite: match master deployment
+templates:
+  - templates/match-master-deployment.yaml
+tests:
+  - it: does not render master deployment by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders master deployment with gui sidecar and gui enabled backend
+    set:
+      master.enabled: true
+      master.guiEnabled: true
+      master.gui.enabled: true
+      metrics.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: Deployment
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-tolerant-match-match-master
+      - equal:
+          path: spec.strategy.type
+          value: Recreate
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GUI_ENABLED
+            value: "true"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TL_PROMETHEUS_METRICS_ENABLED
+            value: "true"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SECURITY_ENABLED
+            value: "false"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CLUSTER_SYNC_SERVICE_PORT
+            value: "10100"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HAZELCAST_PORT
+            value: "5701"
+      - equal:
+          path: spec.template.spec.containers[1].name
+          value: match-gui
+      - contains:
+          path: spec.template.spec.containers[1].env
+          content:
+            name: GUI_BASE_PATH
+            value: /ui
+      - contains:
+          path: spec.template.spec.containers[1].env
+          content:
+            name: API_BASE_PATH
+            value: /
+
+  - it: renders master deployment without gui sidecar when disabled
+    set:
+      master.enabled: true
+      master.guiEnabled: false
+      master.gui.enabled: false
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GUI_ENABLED
+            value: "false"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TL_PROMETHEUS_METRICS_ENABLED
+            value: "false"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SECURITY_ENABLED
+            value: "false"
+      - notContains:
+          path: spec.template.spec.containers
+          content:
+            name: match-gui
+
+  - it: supports overriding master deployment update strategy
+    set:
+      master.enabled: true
+      master.updateStrategy.type: RollingUpdate
+    asserts:
+      - equal:
+          path: spec.strategy.type
+          value: RollingUpdate
+
+  - it: renders oidc env vars on master when security is enabled
+    set:
+      master.enabled: true
+      security.enabled: true
+      security.oidc.identityProviderUrl: https://idp.example.com/keycloak
+      security.oidc.realm: tolerant
+      security.oidc.clientId: match
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SECURITY_ENABLED
+            value: "true"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IDENTITY_PROVIDER_URL
+            value: https://idp.example.com/keycloak
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: INTERNAL_IDENTITY_PROVIDER_URL
+            value: https://idp.example.com/keycloak
