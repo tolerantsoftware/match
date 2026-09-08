@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE configuration SYSTEM "config/config.dtd" >
 <configuration version="12.0">
-	<matchRuntime id="engine1" threadCount="${THREAD_COUNT}" queueSize="10" serviceTimeout="10000" clusterName="${HAZELCAST_CLUSTER_NAME}" clusterNodeName="${POD_NAME:=}" clusterSyncServicePort="${CLUSTER_SYNC_SERVICE_PORT}" clusterPort="${HAZELCAST_PORT}">
+	<matchRuntime id="engine1" threadCount="${THREAD_COUNT}" queueSize="10" serviceTimeout="10000" clusterName="${HAZELCAST_CLUSTER_NAME}" clusterNodeName="${POD_NAME:=''}" clusterSyncServicePort="${CLUSTER_SYNC_SERVICE_PORT}" clusterPort="${HAZELCAST_PORT}">
 	</matchRuntime>
 
 	<matchProject id="matchProject-1" maxHistoryDuration="30" name="Example" active="Y" rejectFiles="Y" testmode="N" clusterMode="MASTER_SLAVE" wildcardOperation="N" ekPartitionPrefixLength="100" autoSave="Y" saveSchedule="0 0 23 ? * TUE,THU" nrFullSavepoints="1" fullSavepointSchedule="0 0 03 ? * SUN" ekPartitionCount="1000">

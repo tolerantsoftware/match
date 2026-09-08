@@ -49,6 +49,11 @@ tests:
           content:
             name: HAZELCAST_PORT
             value: "5701"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_EVENT_GAP_RECOVERY_MAX_ATTEMPTS
+            value: "6"
       - equal:
           path: spec.template.spec.containers[1].name
           value: match-gui

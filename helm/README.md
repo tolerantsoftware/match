@@ -107,7 +107,9 @@ Ingress is enabled by default. Current defaults:
 ingress:
   enabled: true
   className: nginx
-  annotations: {}
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/proxy-body-size: "101m"
   backend:
     paths: []
     pathType: Prefix
@@ -229,7 +231,8 @@ State codes (`cluster.member.state` / `ClusterMemberState`):
 | Code | Meaning |
 |---:|---|
 | `0` | not available / cluster disabled |
-| `1` | `UNCONFIGURED`, `CONFIGURED`, `CONNECTED`, `SPLIT_BRAIN` |
+| `1` | `UNCONFIGURED`, `CONFIGURED`, `CONNECTED` |
+| `2` | `SPLIT_BRAIN` (merge/recovery in progress) |
 | `4` | `ERROR` |
 
 State codes (`cluster.project.state` / `ClusterProjectState`):
@@ -492,6 +495,15 @@ global:
       ttlMillis: 1800000
       heartbeatMillis: 10000
       waitAllSynchronizedTimeoutMillis: 300000
+    syncEvent:
+      watermarkGraceMillis: 60000
+      watermarkCheckIntervalMillis: 60000
+      reconciliationBlockTimeoutMillis: 10800000
+      recoveryBufferMaxEvents: 100000
+      gapRecovery:
+        maxAttempts: 6
+        retryMillis: 2000
+        maxConcurrentProjects: 2
     initialLoadMetadata:
       allowSameEpochVersionMismatch: false
     syncState:

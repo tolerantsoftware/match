@@ -19,8 +19,7 @@ services:
     environment:
       # number of processors to be used by the JVM
       - JVM_OPT_ACTIVE_PROCESSOR_COUNT=4
-      # Set the min and max ram percentage for the JVM
-      - JVM_OPT_MIN_RAM_PERCENTAGE=50
+      # Set the max ram percentage for the JVM
       - JVM_OPT_MAX_RAM_PERCENTAGE=80
       - TZ=${TZ}
       # If no prometheus export is wanted, set to false

@@ -224,6 +224,20 @@ spec:
   value: {{ int $root.Values.global.match.syncLease.heartbeatMillis | quote }}
 - name: TMATCH_CLUSTER_FORCED_RESYNC_WAIT_ALL_SYNCHRONIZED_TIMEOUT_MILLIS
   value: {{ int $root.Values.global.match.syncLease.waitAllSynchronizedTimeoutMillis | quote }}
+- name: TMATCH_CLUSTER_SYNC_EVENT_WATERMARK_GRACE_MILLIS
+  value: {{ int $root.Values.global.match.syncEvent.watermarkGraceMillis | quote }}
+- name: TMATCH_CLUSTER_SYNC_EVENT_WATERMARK_CHECK_INTERVAL_MILLIS
+  value: {{ int $root.Values.global.match.syncEvent.watermarkCheckIntervalMillis | quote }}
+- name: TMATCH_CLUSTER_RECONCILIATION_BLOCK_TIMEOUT_MILLIS
+  value: {{ int $root.Values.global.match.syncEvent.reconciliationBlockTimeoutMillis | quote }}
+- name: TMATCH_CLUSTER_SYNC_EVENT_RECOVERY_BUFFER_MAX_EVENTS
+  value: {{ int $root.Values.global.match.syncEvent.recoveryBufferMaxEvents | quote }}
+- name: TMATCH_CLUSTER_SYNC_EVENT_GAP_RECOVERY_MAX_ATTEMPTS
+  value: {{ int $root.Values.global.match.syncEvent.gapRecovery.maxAttempts | quote }}
+- name: TMATCH_CLUSTER_SYNC_EVENT_GAP_RECOVERY_RETRY_MILLIS
+  value: {{ int $root.Values.global.match.syncEvent.gapRecovery.retryMillis | quote }}
+- name: TMATCH_CLUSTER_SYNC_EVENT_GAP_RECOVERY_MAX_CONCURRENT_PROJECTS
+  value: {{ int $root.Values.global.match.syncEvent.gapRecovery.maxConcurrentProjects | quote }}
 - name: TMATCH_CLUSTER_RESYNC_ALLOW_SAME_EPOCH_VERSION_MISMATCH
   value: {{ $root.Values.global.match.initialLoadMetadata.allowSameEpochVersionMismatch | quote }}
 - name: TMATCH_CLUSTER_SYNC_STATE_MAP_NAME

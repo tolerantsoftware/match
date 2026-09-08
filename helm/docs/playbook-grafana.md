@@ -8,7 +8,7 @@ Use this playbook to visualize Match metrics in Kubernetes.
 NS=<namespace>
 RELEASE=tolerant-match
 
-helm upgrade --install ${RELEASE} ./helm \
+helm upgrade --install ${RELEASE} ./helm/tolerant-match \
   --namespace ${NS} \
   --reuse-values \
   --set metrics.enabled=true \
@@ -19,7 +19,7 @@ helm upgrade --install ${RELEASE} ./helm \
 $NS="<namespace>"
 $RELEASE="tolerant-match"
 
-helm upgrade --install $RELEASE ./helm `
+helm upgrade --install $RELEASE ./helm/tolerant-match `
   --namespace $NS `
   --reuse-values `
   --set metrics.enabled=true `
@@ -60,6 +60,7 @@ The cluster-sync dashboard visualizes metrics from service metric binders:
 - `cluster.sync.sync-state-cas.*`
 - `cluster.sync.transfer.backpressure.*`
 - `cluster.sync.slo.*`
+- `cluster.sync.events.*`
 
 Useful cluster health metrics:
 
@@ -67,12 +68,36 @@ Useful cluster health metrics:
 - `cluster.project.member-count`
 - `cluster.project.state`
 
+Sync-event reliability metrics:
+
+- `cluster.sync.events.max-sequence-lag`
+- `cluster.sync.events.max-lag-age-millis`
+- `cluster.sync.events.sequence-gaps`
+- `cluster.sync.events.processing-failures`
+- `cluster.sync.events.watermark-failures`
+- `cluster.sync.events.recovery-attempts`
+- `cluster.sync.events.recovery-successes`
+- `cluster.sync.events.recovery-failures`
+- `cluster.sync.events.recovery-buffer-size`
+- `cluster.sync.events.recovery-buffer-overflows`
+
+Recommended alerts:
+
+- any increase in `cluster.sync.events.recovery-failures`
+- any increase in `cluster.sync.events.recovery-buffer-overflows`
+- `cluster.sync.events.recovery-buffer-size` approaching
+  `global.match.syncEvent.recoveryBufferMaxEvents`
+- a project remaining outside state code `3` (`SYNCHRONIZED`) after its normal
+  recovery window
+- persistent non-zero `cluster.sync.events.max-sequence-lag`
+
 State code mapping (`cluster.member.state` / `ClusterMemberState`):
 
 | Code | Meaning |
 |---:|---|
 | `0` | not available / cluster disabled |
-| `1` | `UNCONFIGURED`, `CONFIGURED`, `CONNECTED`, `SPLIT_BRAIN` |
+| `1` | `UNCONFIGURED`, `CONFIGURED`, `CONNECTED` |
+| `2` | `SPLIT_BRAIN` (merge/recovery in progress) |
 | `4` | `ERROR` |
 
 State code mapping (`cluster.project.state` / `ClusterProjectState`):

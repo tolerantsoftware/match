@@ -29,7 +29,9 @@ master:
 ingress:
   enabled: true
   className: nginx
-  annotations: {}
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/proxy-body-size: "101m"
   backend:
     # Optional explicit backend paths for ingress routing.
     # When set, these paths are used instead of hosts[].paths.
@@ -98,6 +100,15 @@ global:
       ttlMillis: 1800000
       heartbeatMillis: 10000
       waitAllSynchronizedTimeoutMillis: 300000
+    syncEvent:
+      watermarkGraceMillis: 60000
+      watermarkCheckIntervalMillis: 60000
+      reconciliationBlockTimeoutMillis: 10800000
+      recoveryBufferMaxEvents: 100000
+      gapRecovery:
+        maxAttempts: 6
+        retryMillis: 2000
+        maxConcurrentProjects: 2
     initialLoadMetadata:
       allowSameEpochVersionMismatch: false
     syncState:
@@ -191,7 +202,7 @@ persistence:
 
 containers:
   match:
-    image: tolerantsoftware/match:12.1
+    image: tolerantsoftware/match:12.2
     threadCount: "4"
     loggingProfile: console
     envCommon:
@@ -251,10 +262,10 @@ containers:
       initialDelaySeconds: 10
       periodSeconds: 5
       timeoutSeconds: 5
-      failureThreshold: 24
+      failureThreshold: 360
   gui:
     enabled: false
-    image: tolerantsoftware/match-gui:12.1
+    image: tolerantsoftware/match-gui:12.2
     imagePullPolicy: IfNotPresent
     port: 8081
     basePath: /ui

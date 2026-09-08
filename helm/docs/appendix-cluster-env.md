@@ -16,6 +16,13 @@ These are rendered by this chart from `values.yaml`:
 - `TMATCH_CLUSTER_SYNC_LEASE_TTL_MILLIS`: distributed sync lease TTL (`global.match.syncLease.ttlMillis`)
 - `TMATCH_CLUSTER_SYNC_LEASE_HEARTBEAT_MILLIS`: sync lease heartbeat interval (`global.match.syncLease.heartbeatMillis`)
 - `TMATCH_CLUSTER_FORCED_RESYNC_WAIT_ALL_SYNCHRONIZED_TIMEOUT_MILLIS`: max wait for all peers to be synchronized before forced rollout (`global.match.syncLease.waitAllSynchronizedTimeoutMillis`)
+- `TMATCH_CLUSTER_SYNC_EVENT_WATERMARK_GRACE_MILLIS`: stable watermark-lag grace period (`global.match.syncEvent.watermarkGraceMillis`)
+- `TMATCH_CLUSTER_SYNC_EVENT_WATERMARK_CHECK_INTERVAL_MILLIS`: interval for watermark lag checks (`global.match.syncEvent.watermarkCheckIntervalMillis`)
+- `TMATCH_CLUSTER_RECONCILIATION_BLOCK_TIMEOUT_MILLIS`: maximum wait for a complete bidirectional reconciliation block (default `10800000`, three hours; `global.match.syncEvent.reconciliationBlockTimeoutMillis`)
+- `TMATCH_CLUSTER_SYNC_EVENT_RECOVERY_BUFFER_MAX_EVENTS`: maximum live events buffered by one recovering project (`global.match.syncEvent.recoveryBufferMaxEvents`)
+- `TMATCH_CLUSTER_SYNC_EVENT_GAP_RECOVERY_MAX_ATTEMPTS`: bounded recovery attempts across synchronized donors (`global.match.syncEvent.gapRecovery.maxAttempts`)
+- `TMATCH_CLUSTER_SYNC_EVENT_GAP_RECOVERY_RETRY_MILLIS`: initial gap-recovery retry delay before exponential backoff (`global.match.syncEvent.gapRecovery.retryMillis`)
+- `TMATCH_CLUSTER_SYNC_EVENT_GAP_RECOVERY_MAX_CONCURRENT_PROJECTS`: maximum concurrent project gap recoveries per service (`global.match.syncEvent.gapRecovery.maxConcurrentProjects`)
 - `TMATCH_CLUSTER_RESYNC_ALLOW_SAME_EPOCH_VERSION_MISMATCH`: same-epoch metadata mismatch policy override (`global.match.initialLoadMetadata.allowSameEpochVersionMismatch`)
 - `TMATCH_CLUSTER_SYNC_STATE_MAP_NAME`: Hazelcast map name for sync state (`global.match.syncState.hazelcastMapName`)
 - `TMATCH_CLUSTER_SYNC_CURSOR_MAP_NAME`: Hazelcast map name for sync transfer cursors (`global.match.syncState.hazelcastCursorMapName`)
@@ -59,3 +66,4 @@ These are read by cluster code with built-in defaults. The chart does not expose
 Test-only variable used by cluster synchronization tests:
 
 - `ENV_SYNC_WAIT_TIME` (adds artificial delay before sync completion)
+- `ENV_SYNC_EVENT_TEST_FAULT_INJECTION_ENABLED` (master opt-in required before sync-event drop, receiver-drop, donor-selection, or recovery-pause test hooks are honored)

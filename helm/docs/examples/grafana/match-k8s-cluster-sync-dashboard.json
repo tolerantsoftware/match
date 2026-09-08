@@ -375,6 +375,108 @@
           "legendFormat": "{{projectId}} {{pod}}"
         }
       ]
+    },
+    {
+      "type": "row",
+      "title": "Sync Event Gap Detection and Recovery",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 43
+      },
+      "id": 15,
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Sequence Lag and Recovery Buffer",
+      "id": 16,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 44
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "cluster_sync_events_max_sequence_lag{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "sequence-lag {{projectId}} {{pod}}"
+        },
+        {
+          "refId": "B",
+          "expr": "cluster_sync_events_max_lag_age_millis{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "lag-age-ms {{projectId}} {{pod}}"
+        },
+        {
+          "refId": "C",
+          "expr": "cluster_sync_events_lagging_producers{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "lagging-producers {{projectId}} {{pod}}"
+        },
+        {
+          "refId": "D",
+          "expr": "cluster_sync_events_recovery_buffer_size{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "recovery-buffer {{projectId}} {{pod}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Gap Detection and Recovery Outcomes",
+      "id": 17,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 44
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "cluster_sync_events_sequence_gaps{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "sequence-gaps {{projectId}} {{pod}}"
+        },
+        {
+          "refId": "B",
+          "expr": "cluster_sync_events_processing_failures{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "processing-failures {{projectId}} {{pod}}"
+        },
+        {
+          "refId": "C",
+          "expr": "cluster_sync_events_watermark_failures{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "watermark-failures {{projectId}} {{pod}}"
+        },
+        {
+          "refId": "D",
+          "expr": "cluster_sync_events_recovery_attempts{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "recovery-attempts {{projectId}} {{pod}}"
+        },
+        {
+          "refId": "E",
+          "expr": "cluster_sync_events_recovery_successes{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "recovery-successes {{projectId}} {{pod}}"
+        },
+        {
+          "refId": "F",
+          "expr": "cluster_sync_events_recovery_failures{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "recovery-failures {{projectId}} {{pod}}"
+        },
+        {
+          "refId": "G",
+          "expr": "cluster_sync_events_recovery_buffer_overflows{namespace=~\"$namespace\",pod=~\"$pod\",projectId=~\"$projectId\"}",
+          "legendFormat": "buffer-overflows {{projectId}} {{pod}}"
+        }
+      ]
     }
   ],
   "refresh": "1m",

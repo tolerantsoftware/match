@@ -39,6 +39,26 @@ tests:
       - contains:
           path: spec.template.spec.containers[0].env
           content:
+            name: TMATCH_CLUSTER_SYNC_EVENT_WATERMARK_GRACE_MILLIS
+            value: "60000"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_RECONCILIATION_BLOCK_TIMEOUT_MILLIS
+            value: "10800000"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_EVENT_GAP_RECOVERY_MAX_ATTEMPTS
+            value: "6"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_EVENT_GAP_RECOVERY_RETRY_MILLIS
+            value: "2000"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
             name: TMATCH_CLUSTER_RESYNC_ALLOW_SAME_EPOCH_VERSION_MISMATCH
             value: "false"
       - contains:
@@ -183,7 +203,7 @@ tests:
           path: spec.template.spec.containers
           content:
             name: match-gui
-            image: tolerantsoftware/match-gui:12.1
+            image: tolerantsoftware/match-gui:12.2
             imagePullPolicy: IfNotPresent
             env:
               - name: GUI_BASE_PATH
@@ -593,3 +613,49 @@ tests:
           content:
             name: TMATCH_CLUSTER_RESYNC_ALLOW_SAME_EPOCH_VERSION_MISMATCH
             value: "true"
+
+  - it: renders sync event reliability env vars
+    set:
+      global.match.syncEvent.watermarkGraceMillis: 45000
+      global.match.syncEvent.watermarkCheckIntervalMillis: 30000
+      global.match.syncEvent.reconciliationBlockTimeoutMillis: 90000
+      global.match.syncEvent.recoveryBufferMaxEvents: 75000
+      global.match.syncEvent.gapRecovery.maxAttempts: 4
+      global.match.syncEvent.gapRecovery.retryMillis: 1500
+      global.match.syncEvent.gapRecovery.maxConcurrentProjects: 3
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_EVENT_WATERMARK_GRACE_MILLIS
+            value: "45000"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_EVENT_WATERMARK_CHECK_INTERVAL_MILLIS
+            value: "30000"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_RECONCILIATION_BLOCK_TIMEOUT_MILLIS
+            value: "90000"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_EVENT_RECOVERY_BUFFER_MAX_EVENTS
+            value: "75000"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_EVENT_GAP_RECOVERY_MAX_ATTEMPTS
+            value: "4"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_EVENT_GAP_RECOVERY_RETRY_MILLIS
+            value: "1500"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TMATCH_CLUSTER_SYNC_EVENT_GAP_RECOVERY_MAX_CONCURRENT_PROJECTS
+            value: "3"
